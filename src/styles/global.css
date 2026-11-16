@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --font-poppins: 'Poppins', sans-serif;
+  --font-pacifico: 'Pacifico', cursive;
+
+  --color-primary: #d4a373;
+  --color-primary-dark: #b8885a;
+  --color-primary-light: #e8cdb0;
+  --color-cream: #fef9f0;
+  --color-card: #ffffff;
+  --color-text-dark: #2d2013;
+  --color-text-medium: #5a4a3a;
+  --color-text-light: #8a7a6a;
+  --color-border-custom: #e8ddd0;
+  --color-whatsapp: #25D366;
+  --color-whatsapp-hover: #1fb855;
+  --color-instagram: #e6683c;
+  --color-tiktok: #000000;
+  --color-facebook: #1877F2;
+  --color-twitter: #000000;
+  --color-youtube: #FF0000;
+  --color-linkedin: #0A66C2;
+  --color-github: #181717;
+  --color-twitch: #9146FF;
+  --color-discord: #5865F2;
+  --color-telegram: #26A5E4;
+  --color-snapchat: #FFFC00;
+  --color-pinterest: #E60023;
+  --color-reddit: #FF4500;
+  --color-spotify: #1DB954;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-poppins);
+    background-color: var(--color-cream);
+    color: var(--color-text-dark);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  #root {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    font-family: var(--font-poppins);
+  }
+
+  input, textarea, select {
+    font-family: var(--font-poppins);
+  }
+}
+
+/* Instagram gradient - can't do with Tailwind alone */
+.bg-instagram-gradient {
+  background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+}
+
+/* Toast animation */
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-slide-up {
+  animation: slideUp 0.3s ease;
+}
+
+/* Line clamp for service details */
+.line-clamp-3 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
