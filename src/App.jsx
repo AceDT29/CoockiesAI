@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext'
 import { DataProvider } from './context/DataContext'
 import Header from './components/Header'
 import WelcomePage from './pages/WelcomePage'
@@ -6,25 +7,29 @@ import HomePage from './pages/HomePage'
 import CatalogPage from './pages/CatalogPage'
 import AdminPage from './pages/AdminPage'
 import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
 
 function App() {
   return (
-    <DataProvider>
-      <BrowserRouter>
-        <Header />
-        <Routes>
-          <Route path="/" element={<WelcomePage />} />
-          <Route path="/feed" element={<HomePage />} />
-          <Route path="/demo" element={<HomePage />} />
-          <Route path="/catalogo" element={<CatalogPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/admin" element={<AdminPage />} />
-          {/* Ruta dinámica para tenant individual en el futuro */}
-          <Route path="/:tenantSlug" element={<HomePage />} />
-          <Route path="/:tenantSlug/catalogo" element={<CatalogPage />} />
-        </Routes>
-      </BrowserRouter>
-    </DataProvider>
+    <AuthProvider>
+      <DataProvider>
+        <BrowserRouter>
+          <Header />
+          <Routes>
+            <Route path="/" element={<WelcomePage />} />
+            <Route path="/feed" element={<HomePage />} />
+            <Route path="/demo" element={<HomePage />} />
+            <Route path="/catalogo" element={<CatalogPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+            <Route path="/admin" element={<AdminPage />} />
+            {/* Rutas dinámicas para cada negocio registrado */}
+            <Route path="/:tenantSlug" element={<HomePage />} />
+            <Route path="/:tenantSlug/catalogo" element={<CatalogPage />} />
+          </Routes>
+        </BrowserRouter>
+      </DataProvider>
+    </AuthProvider>
   )
 }
 

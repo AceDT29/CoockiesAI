@@ -38,27 +38,54 @@ const SOCIAL_BG = {
   website: 'bg-primary',
 }
 
-export default function SocialLinks() {
+export default function SocialLinks({ links, theme }) {
   const { data } = useData()
 
-  if (!data.socialLinks.length) return null
+  const activeLinks = (links || data.socialLinks || []).filter(
+    (l) => l.url && l.url.trim() !== ''
+  )
+
+  if (!activeLinks.length) return null
+
+  const cardStyle = theme
+    ? {
+        backgroundColor: theme.cardBg,
+        borderColor: theme.borderColor || '#e8ddd0',
+        color: theme.textColor,
+      }
+    : undefined
 
   return (
     <div className="w-full max-w-[380px] mx-auto px-6 pt-2 pb-6">
-      <p className="text-[15px] font-normal text-text-light text-center mb-4">Mis redes:</p>
-      <div className="flex flex-col gap-3">
-        {data.socialLinks.map(link => (
+      <p
+        className="text-[12px] font-semibold text-center mb-3 opacity-80"
+        style={{ color: theme?.textLight || undefined }}
+      >
+        Enlaces y Contacto
+      </p>
+      <div className="flex flex-col gap-2.5">
+        {activeLinks.map((link) => (
           <a
             key={link.id}
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-3.5 px-5 py-3.5 bg-card border-[1.5px] border-border-custom rounded-2xl transition-all duration-300 cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_8px_30px_rgba(180,150,100,0.2)] hover:border-primary-light"
+            style={cardStyle}
+            className="flex items-center gap-3.5 px-4 py-3 bg-card border-[1.5px] border-border-custom rounded-2xl transition-all duration-300 cursor-pointer hover:-translate-y-0.5 hover:shadow-lg"
           >
-            <span className={`w-9 h-9 rounded-lg flex items-center justify-center text-lg text-white shrink-0 ${SOCIAL_BG[link.icon] || 'bg-primary'}`}>
+            <span
+              className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg text-white shrink-0 shadow-xs ${
+                SOCIAL_BG[link.icon] || 'bg-primary'
+              }`}
+            >
               {SOCIAL_ICONS[link.icon] || '🔗'}
             </span>
-            <span className="text-base font-medium text-text-dark">{link.name}</span>
+            <span
+              className="text-sm font-semibold truncate"
+              style={{ color: theme?.textColor }}
+            >
+              {link.name}
+            </span>
           </a>
         ))}
       </div>
