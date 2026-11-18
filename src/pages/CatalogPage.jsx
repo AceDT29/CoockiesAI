@@ -170,14 +170,20 @@ export default function CatalogPage() {
             Catálogo Oficial
           </span>
           <h1
-            className="text-2xl sm:text-3xl font-extrabold"
-            style={{ color: theme.textColor }}
+            className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight"
+            style={{
+              fontFamily: theme.fontHeading,
+              color: theme.textColor,
+            }}
           >
             {businessName}
           </h1>
           <p
-            className="text-xs sm:text-sm mt-1 max-w-md mx-auto"
-            style={{ color: theme.textLight }}
+            className="text-xs sm:text-sm mt-1.5 max-w-md mx-auto"
+            style={{
+              fontFamily: theme.fontBody,
+              color: theme.textLight,
+            }}
           >
             Explora los productos y servicios disponibles para solicitar directamente por WhatsApp
           </p>

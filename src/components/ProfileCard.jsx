@@ -48,6 +48,7 @@ export default function ProfileCard({ business }) {
               backgroundColor: `${theme.accent}20`,
               color: theme.isDark ? '#ffffff' : theme.textColor,
               borderColor: `${theme.accent}40`,
+              fontFamily: theme.fontBody,
             }}
           >
             <Tag className="w-3 h-3" />
@@ -55,18 +56,25 @@ export default function ProfileCard({ business }) {
           </span>
         )}
 
+        {/* Nombre del negocio con la fuente de marca elegida */}
         <h2
-          className="text-2xl font-bold transition-colors"
-          style={{ color: theme.textColor }}
+          className="text-2xl sm:text-3xl font-bold transition-colors leading-tight"
+          style={{
+            fontFamily: theme.fontHeading,
+            color: theme.textColor,
+          }}
         >
           {name}
         </h2>
 
-        {/* Eslogan o descripción corta */}
+        {/* Eslogan o descripción corta con fuente legible para párrafos */}
         {tagline && (
           <p
-            className="text-xs mt-1 max-w-[320px] mx-auto leading-relaxed transition-colors"
-            style={{ color: theme.textLight }}
+            className="text-xs mt-1.5 max-w-[320px] mx-auto leading-relaxed transition-colors"
+            style={{
+              fontFamily: theme.fontBody,
+              color: theme.textLight,
+            }}
           >
             {tagline}
           </p>

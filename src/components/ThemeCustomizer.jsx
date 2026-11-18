@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { Palette, Sliders, Check, Sparkles, Layout, ShieldAlert } from 'lucide-react'
+import { Palette, Sliders, Check, Layout, Type } from 'lucide-react'
 import { THEME_TEMPLATES, DEFAULT_THEME } from '../constants/themeTemplates'
+import FontPicker from './FontPicker'
+import { DEFAULT_HEADING_FONT } from '../constants/fonts'
 
 export default function ThemeCustomizer({
   value = DEFAULT_THEME,
@@ -24,6 +26,8 @@ export default function ThemeCustomizer({
     onChange({
       ...template,
       preset: template.id,
+      fontHeading: template.fontHeading || currentTheme.fontHeading || DEFAULT_HEADING_FONT,
+      fontHeadingId: template.fontHeadingId || currentTheme.fontHeadingId || 'poppins',
     })
   }
 
@@ -40,6 +44,7 @@ export default function ThemeCustomizer({
     const navGradient = `linear-gradient(135deg, ${nav1} 0%, ${nav2} 100%)`
 
     onChange({
+      ...currentTheme,
       id: 'custom',
       name: 'Personalizado',
       preset: 'custom',
@@ -55,11 +60,19 @@ export default function ThemeCustomizer({
     })
   }
 
+  const handleFontChange = ({ fontHeading, fontHeadingId }) => {
+    onChange({
+      ...currentTheme,
+      fontHeading,
+      fontHeadingId,
+    })
+  }
+
   return (
     <div className="space-y-4">
       {/* ========================================================
-          VISTA PREVIA EN VIVO DE LOS 3 ELEMENTOS:
-          1. NAVBAR  2. MAIN BACKGROUND  3. ELEMENTS / CARDS
+          VISTA PREVIA EN VIVO DE LOS ELEMENTOS:
+          1. NAVBAR  2. MAIN BACKGROUND  3. ELEMENTS / CARDS CON TIPOGRAFÍA
       ======================================================== */}
       <div className="overflow-hidden rounded-2xl border border-border-custom bg-card shadow-sm">
         <div className="p-2.5 bg-cream/70 border-b border-border-custom flex items-center justify-between text-xs font-semibold text-text-medium">
@@ -67,8 +80,8 @@ export default function ThemeCustomizer({
             <Layout className="w-3.5 h-3.5 text-primary" />
             Vista previa en tiempo real
           </span>
-          <span className="text-[11px] font-normal text-text-light">
-            Navbar • Fondo Principal • Tarjeta & Botones
+          <span className="text-[11px] font-normal text-text-light truncate">
+            Fuente de título: <strong className="text-text-dark">{currentTheme.fontHeadingId || 'poppins'}</strong>
           </span>
         </div>
 
@@ -90,13 +103,16 @@ export default function ThemeCustomizer({
           className="p-5 transition-all duration-300 flex justify-center items-center relative min-h-[160px]"
           style={{ background: currentTheme.background }}
         >
-          <span className="absolute top-2 left-2.5 text-[10px] uppercase font-bold tracking-wider opacity-60" style={{ color: currentTheme.textColor }}>
+          <span
+            className="absolute top-2 left-2.5 text-[10px] uppercase font-bold tracking-wider opacity-60"
+            style={{ color: currentTheme.textColor }}
+          >
             Fondo Principal (Main Background)
           </span>
 
           {/* 3. Card / Elements en la vista previa */}
           <div
-            className="w-full max-w-[280px] rounded-2xl p-4 shadow-md border transition-all duration-300"
+            className="w-full max-w-[290px] rounded-2xl p-4 shadow-md border transition-all duration-300"
             style={{
               backgroundColor: currentTheme.cardBg,
               borderColor: currentTheme.borderColor || '#e8ddd0',
@@ -105,7 +121,7 @@ export default function ThemeCustomizer({
           >
             <div className="flex items-center gap-3 mb-3">
               <div
-                className="w-11 h-11 rounded-full border-2 border-white shadow-sm overflow-hidden flex items-center justify-center shrink-0"
+                className="w-12 h-12 rounded-full border-2 border-white shadow-sm overflow-hidden flex items-center justify-center shrink-0"
                 style={{ backgroundColor: currentTheme.accent }}
               >
                 {businessLogo ? (
@@ -115,11 +131,19 @@ export default function ThemeCustomizer({
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <h5 className="text-xs font-bold truncate">
+                {/* Título renderizado con la fuente elegida por el negocio */}
+                <h5
+                  className="text-base font-bold truncate leading-tight"
+                  style={{ fontFamily: currentTheme.fontHeading }}
+                >
                   {businessName || 'Nombre del Negocio'}
                 </h5>
-                <p className="text-[10px] opacity-70 truncate">
-                  Elementos & Botones configurados
+                {/* Párrafo renderizado con la fuente legible estándar */}
+                <p
+                  className="text-[10px] opacity-75 truncate mt-0.5"
+                  style={{ fontFamily: currentTheme.fontBody }}
+                >
+                  Texto de lectura optimizado y limpio
                 </p>
               </div>
             </div>
@@ -127,27 +151,30 @@ export default function ThemeCustomizer({
             <button
               type="button"
               className="w-full py-1.5 px-3 rounded-xl text-white text-[11px] font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-all"
-              style={{ backgroundColor: currentTheme.accent }}
+              style={{
+                backgroundColor: currentTheme.accent,
+                fontFamily: currentTheme.fontBody,
+              }}
             >
-              <span>Botón de Acción</span>
+              <span>Botón de Catálogo</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Selector de pestañas: Plantillas vs Personalizar al Momento */}
-      <div className="flex bg-cream p-1 rounded-xl border border-border-custom">
+      {/* Selector de pestañas */}
+      <div className="flex bg-cream p-1 rounded-xl border border-border-custom flex-wrap gap-1">
         <button
           type="button"
           onClick={() => setActiveTab('templates')}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+          className={`flex-1 min-w-[100px] py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
             activeTab === 'templates'
               ? 'bg-card text-primary-dark shadow-xs'
               : 'text-text-medium hover:text-text-dark'
           }`}
         >
           <Palette className="w-3.5 h-3.5" />
-          <span>Plantillas de Ejemplo</span>
+          <span>Plantillas</span>
         </button>
         <button
           type="button"
@@ -155,14 +182,26 @@ export default function ThemeCustomizer({
             setActiveTab('custom')
             handleUpdateCustom()
           }}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+          className={`flex-1 min-w-[100px] py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
             activeTab === 'custom'
               ? 'bg-card text-primary-dark shadow-xs'
               : 'text-text-medium hover:text-text-dark'
           }`}
         >
           <Sliders className="w-3.5 h-3.5" />
-          <span>Personalizar al Momento</span>
+          <span>Colores & Fondo</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('fonts')}
+          className={`flex-1 min-w-[100px] py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            activeTab === 'fonts'
+              ? 'bg-card text-primary-dark shadow-xs'
+              : 'text-text-medium hover:text-text-dark'
+          }`}
+        >
+          <Type className="w-3.5 h-3.5" />
+          <span>Tipografías (H1)</span>
         </button>
       </div>
 
@@ -186,33 +225,32 @@ export default function ThemeCustomizer({
                     : 'border-border-custom bg-card hover:border-primary/50 hover:shadow-xs'
                 }`}
               >
-                {/* Miniatura representativa de los 3 elementos */}
+                {/* Miniatura representativa */}
                 <div
                   className="w-full h-16 rounded-xl overflow-hidden border border-black/10 flex flex-col shadow-inner relative"
                   style={{ background: tpl.background }}
                 >
-                  {/* Navbar en la miniatura */}
                   <div
                     className="h-4 w-full shrink-0"
                     style={{ background: tpl.navbar }}
                   />
-                  {/* Tarjeta y elemento en la miniatura */}
                   <div className="flex-1 flex items-center justify-center p-1">
                     <div
-                      className="w-12 h-6 rounded-md shadow-xs border flex items-center justify-center gap-1 px-1"
+                      className="w-14 h-6 rounded-md shadow-xs border flex items-center justify-center px-1"
                       style={{
                         backgroundColor: tpl.cardBg,
                         borderColor: tpl.borderColor,
                       }}
                     >
-                      <div
-                        className="w-2 h-2 rounded-full shrink-0"
-                        style={{ backgroundColor: tpl.accent }}
-                      />
-                      <div
-                        className="w-5 h-1.5 rounded-xs"
-                        style={{ backgroundColor: tpl.accent }}
-                      />
+                      <span
+                        className="text-[9px] font-bold truncate"
+                        style={{
+                          fontFamily: tpl.fontHeading,
+                          color: tpl.textColor,
+                        }}
+                      >
+                        Aa Marca
+                      </span>
                     </div>
                   </div>
 
@@ -238,7 +276,7 @@ export default function ThemeCustomizer({
       )}
 
       {/* ========================================================
-          PESTAÑA 2: PERSONALIZAR AL MOMENTO
+          PESTAÑA 2: PERSONALIZAR COLORES & FONDO AL MOMENTO
       ======================================================== */}
       {activeTab === 'custom' && (
         <div className="p-4 bg-cream rounded-2xl border border-border-custom space-y-4 animate-slide-up">
@@ -394,7 +432,6 @@ export default function ThemeCustomizer({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              {/* Fondo de tarjetas */}
               <div>
                 <span className="text-[10px] text-text-medium block mb-1">
                   Fondo de Tarjetas
@@ -423,7 +460,6 @@ export default function ThemeCustomizer({
                 </div>
               </div>
 
-              {/* Color de acento de botones */}
               <div>
                 <span className="text-[10px] text-text-medium block mb-1">
                   Color de Acento / Botones
@@ -453,7 +489,6 @@ export default function ThemeCustomizer({
               </div>
             </div>
 
-            {/* Alternar modo de texto para contraste */}
             <div className="flex items-center justify-between p-2 rounded-xl bg-card border border-border-custom mt-2">
               <span className="text-xs text-text-dark font-medium">
                 Modo de contraste de tarjeta:
@@ -475,6 +510,20 @@ export default function ThemeCustomizer({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ========================================================
+          PESTAÑA 3: PERSONALIZADOR DE TIPOGRAFÍAS DE TÍTULOS (H1/H2)
+      ======================================================== */}
+      {activeTab === 'fonts' && (
+        <div className="p-4 bg-cream rounded-2xl border border-border-custom space-y-3 animate-slide-up">
+          <FontPicker
+            selectedFontId={currentTheme.fontHeadingId || 'poppins'}
+            selectedFontFamily={currentTheme.fontHeading || DEFAULT_HEADING_FONT}
+            onChange={handleFontChange}
+            sampleText={businessName || 'Cookies & Delicias'}
+          />
         </div>
       )}
     </div>

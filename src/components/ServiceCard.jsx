@@ -18,10 +18,10 @@ export default function ServiceCard({ service, whatsapp, onDelete, theme }) {
 
   const cardStyle = theme
     ? {
-      backgroundColor: theme.cardBg,
-      borderColor: theme.borderColor || '#e8ddd0',
-      color: theme.textColor,
-    }
+        backgroundColor: theme.cardBg,
+        borderColor: theme.borderColor || '#e8ddd0',
+        color: theme.textColor,
+      }
     : undefined
 
   return (
@@ -57,29 +57,43 @@ export default function ServiceCard({ service, whatsapp, onDelete, theme }) {
             <img
               src={service.photo}
               alt={service.name}
-              className="w-full h-full object-contain"
+              className="w-full h-full object-cover"
             />
           ) : (
             <span className="text-5xl text-white select-none drop-shadow-md">🍪</span>
           )}
         </div>
         <div className="p-5">
+          {/* Título del producto con la fuente de marca */}
           <h3
-            className="text-lg font-bold mb-1"
-            style={{ color: theme?.textColor }}
+            className="text-lg font-bold mb-1 leading-snug"
+            style={{
+              fontFamily: theme?.fontHeading,
+              color: theme?.textColor,
+            }}
           >
             {service.name}
           </h3>
+
+          {/* Precio con la tipografía de marca */}
           <p
-            className="text-[20px] font-extrabold mb-2"
-            style={{ color: theme?.accent || '#b8885a' }}
+            className="text-[22px] font-extrabold mb-2"
+            style={{
+              fontFamily: theme?.fontHeading,
+              color: theme?.accent || '#b8885a',
+            }}
           >
             ${Number(service.price).toFixed(2)}
             <span className="text-xs font-normal opacity-70"> USD</span>
           </p>
+
+          {/* Detalles y descripción del producto con la tipografía de marca */}
           <p
             className="text-xs sm:text-sm leading-relaxed mb-4 line-clamp-3"
-            style={{ color: theme?.textLight || '#5a4a3a' }}
+            style={{
+              fontFamily: theme?.fontHeading,
+              color: theme?.textLight || '#5a4a3a',
+            }}
           >
             {service.details}
           </p>
@@ -89,7 +103,7 @@ export default function ServiceCard({ service, whatsapp, onDelete, theme }) {
       <div className="p-5 pt-0">
         <button
           type="button"
-          className="w-full py-3 bg-whatsapp text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:bg-whatsapp-hover hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(37,211,102,0.3)] cursor-pointer"
+          className="w-full py-3 bg-whatsapp text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:bg-whatsapp-hover hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(37,211,102,0.3)] cursor-pointer shadow-xs"
           onClick={handleSchedule}
         >
           <span className="text-base">💬</span>

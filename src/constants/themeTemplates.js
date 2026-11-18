@@ -1,3 +1,5 @@
+import { DEFAULT_HEADING_FONT, READABLE_BODY_FONT } from './fonts'
+
 export const THEME_TEMPLATES = [
   {
     id: 'cookies-classic',
@@ -11,6 +13,9 @@ export const THEME_TEMPLATES = [
     textColor: '#2d2013',
     textLight: '#8a7a6a',
     borderColor: '#e8ddd0',
+    fontHeading: "'Poppins', sans-serif",
+    fontHeadingId: 'poppins',
+    fontBody: READABLE_BODY_FONT,
     isDark: false,
   },
   {
@@ -25,6 +30,9 @@ export const THEME_TEMPLATES = [
     textColor: '#431407',
     textLight: '#9a3412',
     borderColor: '#fdba74',
+    fontHeading: "'Montserrat', sans-serif",
+    fontHeadingId: 'montserrat',
+    fontBody: READABLE_BODY_FONT,
     isDark: false,
   },
   {
@@ -39,6 +47,9 @@ export const THEME_TEMPLATES = [
     textColor: '#f8fafc',
     textLight: '#94a3b8',
     borderColor: '#334155',
+    fontHeading: "'Space Grotesk', sans-serif",
+    fontHeadingId: 'space-grotesk',
+    fontBody: READABLE_BODY_FONT,
     isDark: true,
   },
   {
@@ -53,6 +64,9 @@ export const THEME_TEMPLATES = [
     textColor: '#064e3b',
     textLight: '#047857',
     borderColor: '#a7f3d0',
+    fontHeading: "'Outfit', sans-serif",
+    fontHeadingId: 'outfit',
+    fontBody: READABLE_BODY_FONT,
     isDark: false,
   },
   {
@@ -67,6 +81,9 @@ export const THEME_TEMPLATES = [
     textColor: '#701a75',
     textLight: '#9d174d',
     borderColor: '#fbcfe8',
+    fontHeading: "'Dancing Script', cursive",
+    fontHeadingId: 'dancing-script',
+    fontBody: READABLE_BODY_FONT,
     isDark: false,
   },
   {
@@ -81,6 +98,9 @@ export const THEME_TEMPLATES = [
     textColor: '#fef3c7',
     textLight: '#d6d3d1',
     borderColor: '#44403c',
+    fontHeading: "'Playfair Display', serif",
+    fontHeadingId: 'playfair-display',
+    fontBody: READABLE_BODY_FONT,
     isDark: true,
   },
   {
@@ -95,6 +115,9 @@ export const THEME_TEMPLATES = [
     textColor: '#082f49',
     textLight: '#0369a1',
     borderColor: '#bae6fd',
+    fontHeading: "'Plus Jakarta Sans', sans-serif",
+    fontHeadingId: 'plus-jakarta-sans',
+    fontBody: READABLE_BODY_FONT,
     isDark: false,
   },
   {
@@ -109,6 +132,9 @@ export const THEME_TEMPLATES = [
     textColor: '#451a03',
     textLight: '#92400e',
     borderColor: '#fde68a',
+    fontHeading: "'Pacifico', cursive",
+    fontHeadingId: 'pacifico',
+    fontBody: READABLE_BODY_FONT,
     isDark: false,
   },
 ]
@@ -121,6 +147,9 @@ export function normalizeTheme(business) {
     return {
       ...DEFAULT_THEME,
       ...business.theme,
+      fontHeading: business.theme.fontHeading || DEFAULT_HEADING_FONT,
+      fontHeadingId: business.theme.fontHeadingId || 'poppins',
+      fontBody: READABLE_BODY_FONT,
     }
   }
 
@@ -137,6 +166,9 @@ export function normalizeTheme(business) {
       accent: '#d4a373',
       accentDark: '#b8885a',
       textColor: '#2d2013',
+      fontHeading: DEFAULT_HEADING_FONT,
+      fontHeadingId: 'poppins',
+      fontBody: READABLE_BODY_FONT,
       isDark: false,
     }
   }
