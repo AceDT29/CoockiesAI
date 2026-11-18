@@ -35,8 +35,6 @@ export default function AdminPage() {
   const {
     data,
     updateProfile,
-    addSocialLink,
-    removeSocialLink,
     updateSocialLinks,
     addService,
     updateService,

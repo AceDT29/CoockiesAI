@@ -10,7 +10,7 @@ export default function CatalogPage() {
     <div className="flex-1 max-w-[900px] w-full mx-auto px-4 pt-8 pb-10">
       <button
         className="inline-flex items-center gap-2 text-primary-dark text-sm font-medium mb-5 bg-transparent border-none py-2 transition-all duration-300 hover:text-primary cursor-pointer"
-        onClick={() => navigate('/')}
+        onClick={() => navigate('/feed')}
       >
         ← Volver al perfil
       </button>
