@@ -1,42 +1,5 @@
 import { useData } from '../context/DataContext'
-
-const SOCIAL_ICONS = {
-  instagram: '📸',
-  tiktok: '🎵',
-  facebook: '👥',
-  twitter: '🐦',
-  youtube: '▶️',
-  linkedin: '💼',
-  whatsapp: '💬',
-  github: '💻',
-  twitch: '🎮',
-  discord: '🎧',
-  telegram: '✈️',
-  snapchat: '👻',
-  pinterest: '📌',
-  reddit: '🔴',
-  spotify: '🎶',
-  website: '🌐',
-}
-
-const SOCIAL_BG = {
-  instagram: 'bg-instagram-gradient',
-  tiktok: 'bg-tiktok',
-  facebook: 'bg-facebook',
-  twitter: 'bg-twitter',
-  youtube: 'bg-youtube',
-  linkedin: 'bg-linkedin',
-  whatsapp: 'bg-whatsapp',
-  github: 'bg-github',
-  twitch: 'bg-twitch',
-  discord: 'bg-discord',
-  telegram: 'bg-telegram',
-  snapchat: 'bg-snapchat text-black',
-  pinterest: 'bg-pinterest',
-  reddit: 'bg-reddit',
-  spotify: 'bg-spotify',
-  website: 'bg-primary',
-}
+import { SocialIcon } from '../constants/socialIcons'
 
 export default function SocialLinks({ links, theme }) {
   const { data } = useData()
@@ -73,12 +36,8 @@ export default function SocialLinks({ links, theme }) {
             style={cardStyle}
             className="flex items-center gap-3.5 px-4 py-3 bg-card border-[1.5px] border-border-custom rounded-2xl transition-all duration-300 cursor-pointer hover:-translate-y-0.5 hover:shadow-lg"
           >
-            <span
-              className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg text-white shrink-0 shadow-xs ${
-                SOCIAL_BG[link.icon] || 'bg-primary'
-              }`}
-            >
-              {SOCIAL_ICONS[link.icon] || '🔗'}
+            <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-cream/70 border border-border-custom/50 shadow-xs overflow-hidden p-1.5">
+              <SocialIcon icon={link.icon} className="w-full h-full" alt={link.name} />
             </span>
             <span
               className="text-sm font-semibold truncate"

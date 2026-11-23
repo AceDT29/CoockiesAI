@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { normalizeTheme } from '../constants/themeTemplates'
+import { SocialIcon } from '../constants/socialIcons'
 import ProfileCard from '../components/ProfileCard'
 import SocialLinks from '../components/SocialLinks'
 import {
@@ -272,7 +273,9 @@ export default function HomePage() {
             >
               <div className="flex justify-between items-center">
                 <span className="text-xs font-bold flex items-center gap-1.5">
-                  <Share2 className="w-3.5 h-3.5" style={{ color: theme.accent }} />
+                  <div className="w-4 h-4 shrink-0 flex items-center justify-center">
+                    <SocialIcon icon={socialPlatform} className="w-full h-full" />
+                  </div>
                   Nueva Red Social
                 </span>
                 <button

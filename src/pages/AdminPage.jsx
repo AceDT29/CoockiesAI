@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import ThemeCustomizer from '../components/ThemeCustomizer'
 import { normalizeTheme, DEFAULT_THEME } from '../constants/themeTemplates'
+import { SocialIcon } from '../constants/socialIcons'
 import {
   Store,
   ExternalLink,
@@ -474,6 +475,9 @@ export default function AdminPage() {
             key={link.id}
             className="flex gap-2.5 items-end mb-3 p-3.5 bg-cream rounded-2xl flex-wrap max-sm:flex-col max-sm:items-stretch border border-border-custom/70"
           >
+            <div className="w-10 h-10 rounded-xl bg-card border border-border-custom flex items-center justify-center shrink-0 p-1.5 self-center sm:self-end">
+              <SocialIcon icon={link.icon} className="w-full h-full" alt={link.name} />
+            </div>
             <div className="flex-1 min-w-[120px] max-sm:min-w-full">
               <label className={labelClass}>Plataforma</label>
               <select
