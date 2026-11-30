@@ -131,8 +131,8 @@ export default function HomePage() {
   const catalogUrl = tenantSlug
     ? `/${tenantSlug}/catalogo`
     : targetBusiness?.slug
-    ? `/${targetBusiness.slug}/catalogo`
-    : '/catalogo'
+      ? `/${targetBusiness.slug}/catalogo`
+      : '/catalogo'
 
   const handleRedirectToAddProduct = () => {
     navigate(`${catalogUrl}?add=true`)

@@ -148,6 +148,21 @@ export default function ThemeCustomizer({
               </div>
             </div>
 
+            {/* Botón de Red Social de ejemplo con el color principal */}
+            <div
+              className="w-full py-1.5 px-2.5 rounded-xl text-white text-[10px] font-semibold shadow-xs flex items-center justify-between mb-2 opacity-95"
+              style={{
+                backgroundColor: currentTheme.accent,
+                fontFamily: currentTheme.fontBody,
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <span className="w-4 h-4 rounded-md bg-white flex items-center justify-center text-[9px] shadow-2xs">🔗</span>
+                <span>Mi Red Social</span>
+              </div>
+              <span className="text-white/70">→</span>
+            </div>
+
             <button
               type="button"
               className="w-full py-1.5 px-3 rounded-xl text-white text-[11px] font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-all"
