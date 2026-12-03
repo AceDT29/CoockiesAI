@@ -1,10 +1,7 @@
-import { useData } from '../context/DataContext'
 import { SocialIcon } from '../constants/socialIcons'
 
 export default function SocialLinks({ links, theme }) {
-  const { data } = useData()
-
-  const activeLinks = (links || data.socialLinks || []).filter(
+  const activeLinks = (links || []).filter(
     (l) => l.url && l.url.trim() !== ''
   )
 

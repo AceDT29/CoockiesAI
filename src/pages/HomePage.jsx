@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { useData } from '../context/DataContext'
+import { useBusinessView } from '../hooks/useBusinessView'
+import { getBusinessItems } from '../services/adapters'
 import { normalizeTheme } from '../constants/themeTemplates'
 import { SocialIcon } from '../constants/socialIcons'
 import ProfileCard from '../components/ProfileCard'
@@ -10,10 +11,11 @@ import {
   ShoppingBag,
   Plus,
   Settings,
-  Share2,
   Check,
   X,
   ArrowRight,
+  Loader2,
+  RefreshCw,
 } from 'lucide-react'
 
 const SOCIAL_OPTIONS = [
@@ -30,36 +32,12 @@ const SOCIAL_OPTIONS = [
 export default function HomePage() {
   const navigate = useNavigate()
   const { tenantSlug } = useParams()
-  const {
-    getBusinessBySlug,
-    currentUser,
-    demoBusiness,
-    addSocialLink,
-    removeSocialLink,
-  } = useAuth()
-  const { data } = useData()
-
-  // Determinar negocio objetivo
-  let targetBusiness = null
-  let isNotFound = false
-
-  if (tenantSlug) {
-    const found = getBusinessBySlug(tenantSlug)
-    if (found) {
-      targetBusiness = found
-    } else {
-      isNotFound = true
-    }
-  } else {
-    targetBusiness = currentUser || demoBusiness
-  }
+  const { addSocialLink } = useAuth()
+  const { targetBusiness, isOwner, loading, notFound, error } =
+    useBusinessView(tenantSlug)
 
   const theme = normalizeTheme(targetBusiness)
-
-  // Comprobar si el usuario actual es el propietario de este perfil
-  const isOwner = Boolean(
-    currentUser && targetBusiness && currentUser.id === targetBusiness.id
-  )
+  const displayItems = getBusinessItems(targetBusiness).items
 
   // Estado del formulario rápido para añadir red
   const [showAddSocial, setShowAddSocial] = useState(false)
@@ -73,27 +51,40 @@ export default function HomePage() {
     setTimeout(() => setToast(''), 3000)
   }
 
-  const handleSaveNewSocial = (e) => {
+  const handleSaveNewSocial = async (e) => {
     e.preventDefault()
-    if (!socialUrl.trim()) return
+    if (!socialUrl.trim() || !isOwner) return
 
     let formattedUrl = socialUrl.trim()
     if (!formattedUrl.startsWith('http://') && !formattedUrl.startsWith('https://')) {
       formattedUrl = `https://${formattedUrl}`
     }
 
-    addSocialLink(targetBusiness.id, {
-      icon: socialPlatform,
-      name: socialName || socialPlatform,
-      url: formattedUrl,
-    })
+    try {
+      await addSocialLink({
+        icon: socialPlatform,
+        name: socialName || socialPlatform,
+        url: formattedUrl,
+      })
 
-    setSocialUrl('')
-    setShowAddSocial(false)
-    showNotification('✅ Red social añadida correctamente')
+      setSocialUrl('')
+      setShowAddSocial(false)
+      showNotification('✅ Red social añadida correctamente')
+    } catch (saveError) {
+      showNotification(`⚠️ ${saveError.message || 'No se pudo guardar la red social'}`)
+    }
   }
 
-  if (isNotFound) {
+  if (loading) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <p className="text-sm text-text-medium">Cargando negocio...</p>
+      </div>
+    )
+  }
+
+  if (notFound || (!targetBusiness && tenantSlug)) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
         <div className="bg-card rounded-3xl p-8 max-w-md w-full border border-border-custom shadow-md space-y-4">
@@ -102,11 +93,11 @@ export default function HomePage() {
             Negocio no encontrado
           </h2>
           <p className="text-xs sm:text-sm text-text-medium">
-            No existe un negocio registrado con el enlace{' '}
+            No existe un negocio público con el enlace{' '}
             <span className="font-mono font-semibold text-primary-dark">
               /{tenantSlug}
             </span>
-            .
+            . Puede que aún esté en revisión o que el enlace haya cambiado.
           </p>
           <div className="flex flex-col gap-2 pt-2">
             <Link
@@ -127,6 +118,30 @@ export default function HomePage() {
     )
   }
 
+  if (error) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div className="bg-card rounded-3xl p-8 max-w-md w-full border border-border-custom shadow-md space-y-4">
+          <div className="text-5xl">📡</div>
+          <h2 className="text-xl font-bold text-text-dark">
+            No pudimos cargar el negocio
+          </h2>
+          <p className="text-xs sm:text-sm text-text-medium">
+            {error.message || 'Revisa tu conexión e inténtalo de nuevo.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="w-full py-2.5 px-4 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dark transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>Reintentar</span>
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   // URL del catálogo
   const catalogUrl = tenantSlug
     ? `/${tenantSlug}/catalogo`
@@ -142,7 +157,7 @@ export default function HomePage() {
     (l) => l.url && l.url.trim() !== ''
   )
   const hasSocials = activeSocialLinks.length > 0
-  const hasServices = (targetBusiness?.services || []).length > 0
+  const hasServices = displayItems.length > 0
 
   return (
     <div

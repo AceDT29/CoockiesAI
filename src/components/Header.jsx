@@ -1,42 +1,64 @@
-import { NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { LogOut, Store, LogIn, UserPlus, Settings, ShoppingBag } from 'lucide-react'
+import { useBusinessView } from '../hooks/useBusinessView'
+import { BUSINESS_STATUS_LABELS } from '../constants/authStatus'
+import {
+  Clock3,
+  LogIn,
+  LogOut,
+  Settings,
+  ShieldAlert,
+  ShoppingBag,
+  UserPlus,
+} from 'lucide-react'
+
+const RESERVED_PATHS = ['login', 'register', 'admin', 'catalogo', 'feed', 'demo', 'pendiente']
 
 export default function Header() {
-  const { currentUser, logout, getBusinessBySlug, demoBusiness } = useAuth()
+  const {
+    user,
+    business,
+    logout,
+    isPendingApproval,
+    isBlocked,
+    accountStatus,
+  } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const isMobile = window.innerWidth <= 768
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
+    await logout()
     navigate('/')
   }
 
-  // Detectar si estamos en la vista de un negocio específico por la URL
   const pathParts = location.pathname.split('/').filter(Boolean)
   const currentSlug = pathParts[0]
+  const isSpecialPath = !currentSlug || RESERVED_PATHS.includes(currentSlug)
 
-  let activeBusiness = null
-  if (currentSlug && !['login', 'register', 'admin', 'catalogo', 'feed', 'demo'].includes(currentSlug)) {
-    activeBusiness = getBusinessBySlug(currentSlug)
-  } else if (currentUser) {
-    activeBusiness = currentUser
-  } else if (['feed', 'demo', 'catalogo'].includes(currentSlug)) {
-    activeBusiness = demoBusiness
-  }
+  // En una ruta de negocio, resuelve el tema del negocio visitado (propio,
+  // demo o público). En rutas especiales usa el negocio propio o la demo.
+  const { targetBusiness: activeBusiness } = useBusinessView(
+    isSpecialPath ? null : currentSlug
+  )
 
   const navbarGradient =
     activeBusiness?.theme?.navbar ||
     activeBusiness?.gradient ||
     'linear-gradient(135deg, #d4a373 0%, #b8885a 100%)'
 
-  const homePath = currentUser?.slug ? `/${currentUser.slug}` : '/'
-  const catalogPath = currentUser?.slug
-    ? `/${currentUser.slug}/catalogo`
-    : activeBusiness?.slug
-      ? `/${activeBusiness.slug}/catalogo`
-      : '/catalogo'
+  const homePath = business?.slug
+    ? isPendingApproval
+      ? '/pendiente'
+      : `/${business.slug}`
+    : user
+      ? '/pendiente'
+      : '/'
+
+  const catalogPath = business?.slug
+    ? `/${business.slug}/catalogo`
+    : '/catalogo'
+
+  const statusLabel = accountStatus ? BUSINESS_STATUS_LABELS[accountStatus] : null
 
   return (
     <header
@@ -50,7 +72,8 @@ export default function Header() {
       <div className="justify-self-center px-2 md:justify-self-start">
         <div className="font-pacifico px-2 text-2xl sm:text-[26px] text-white drop-shadow-[2px_2px_4px_rgba(0,0,0,0.2)] flex items-center gap-1">
           <NavLink to={homePath}>
-            {currentUser?.name || "CookiesAI"}<span className="not-italic text-xl sm:text-2xl"></span>
+            {business?.name || user?.displayName || 'CookiesAI'}
+            <span className="not-italic text-xl sm:text-2xl"></span>
           </NavLink>
         </div>
       </div>
@@ -61,36 +84,41 @@ export default function Header() {
           <NavLink
             to={homePath}
             className={({ isActive }) =>
-              `flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${isActive
-                ? 'bg-white text-gray-900 shadow-xs'
-                : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
+              `flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${
+                isActive
+                  ? 'bg-white text-gray-900 shadow-xs'
+                  : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
               }`
             }
             end
           >
-            🏠 {currentUser ? 'Mi Negocio' : 'Inicio'}
+            🏠 {user ? 'Mi Negocio' : 'Inicio'}
           </NavLink>
 
-          <NavLink
-            to={catalogPath}
-            className={({ isActive }) =>
-              `flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${isActive
-                ? 'bg-white text-gray-900 shadow-xs'
-                : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
-              }`
-            }
-          >
-            <ShoppingBag className="w-3.5 h-3.5" />
-            <span>{currentUser ? 'Mi Catálogo' : 'Catálogo'}</span>
-          </NavLink>
+          {user && business && (
+            <NavLink
+              to={catalogPath}
+              className={({ isActive }) =>
+                `flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${
+                  isActive
+                    ? 'bg-white text-gray-900 shadow-xs'
+                    : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
+                }`
+              }
+            >
+              <ShoppingBag className="w-3.5 h-3.5" />
+              <span>Mi Catálogo</span>
+            </NavLink>
+          )}
 
-          {!currentUser && (
+          {!user && (
             <NavLink
               to="/feed"
               className={({ isActive }) =>
-                `flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${isActive
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
+                `flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${
+                  isActive
+                    ? 'bg-white text-gray-900 shadow-xs'
+                    : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
                 }`
               }
             >
@@ -100,21 +128,43 @@ export default function Header() {
         </nav>
 
         {/* Estado de la Sesión */}
-        {currentUser ? (
+        {user ? (
           <div className="flex items-center gap-1.5 sm:gap-2">
-            {/* Botón de acceso al panel Admin */}
-            <NavLink
-              to="/admin"
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/20 hover:bg-white/30 text-white border border-white/30 transition-all backdrop-blur-xs"
-              title={`Administrar ${currentUser.name}`}
-            >
-              <Settings className="w-3.5 h-3.5 opacity-80" />
-              <span className="max-w-27.5 truncate hidden sm:inline">
-                {currentUser.name}
-              </span>
-            </NavLink>
+            {isPendingApproval && (
+              <NavLink
+                to="/pendiente"
+                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-amber-400/90 hover:bg-amber-300 text-amber-950 border border-amber-200/60 transition-all"
+                title={statusLabel}
+              >
+                <Clock3 className="w-3.5 h-3.5" />
+                <span>En revisión</span>
+              </NavLink>
+            )}
 
-            {/* Botón Cerrar Sesión */}
+            {isBlocked && (
+              <NavLink
+                to="/pendiente"
+                className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-red-500/90 hover:bg-red-500 text-white border border-red-300/40 transition-all"
+                title={statusLabel}
+              >
+                <ShieldAlert className="w-3.5 h-3.5" />
+                <span>Cuenta bloqueada</span>
+              </NavLink>
+            )}
+
+            {!isPendingApproval && !isBlocked && (
+              <NavLink
+                to="/admin"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white/20 hover:bg-white/30 text-white border border-white/30 transition-all backdrop-blur-xs"
+                title={`Administrar ${business?.name || user.displayName || 'mi negocio'}`}
+              >
+                <Settings className="w-3.5 h-3.5 opacity-80" />
+                <span className="max-w-27.5 truncate hidden sm:inline">
+                  {business?.name || user.displayName || 'Panel'}
+                </span>
+              </NavLink>
+            )}
+
             <button
               type="button"
               onClick={handleLogout}
@@ -130,9 +180,10 @@ export default function Header() {
             <NavLink
               to="/login"
               className={({ isActive }) =>
-                `flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-300 ${isActive
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-white bg-white/15 hover:bg-white/25 border border-white/20'
+                `flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-300 ${
+                  isActive
+                    ? 'bg-white text-gray-900 shadow-xs'
+                    : 'text-white bg-white/15 hover:bg-white/25 border border-white/20'
                 }`
               }
             >

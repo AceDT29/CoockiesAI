@@ -1,73 +1,67 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { useData } from '../context/DataContext'
+import { getFriendlyErrorMessage } from '../constants/authStatus'
+import { useBusinessView } from '../hooks/useBusinessView'
+import { getBusinessItems } from '../services/adapters'
 import { normalizeTheme } from '../constants/themeTemplates'
 import ServiceCard from '../components/ServiceCard'
 import {
   ArrowLeft,
-  ShoppingBag,
-  Plus,
-  X,
-  Upload,
   Check,
+  Loader2,
   PackagePlus,
+  Plus,
+  RefreshCw,
+  ShoppingBag,
+  Upload,
+  X,
 } from 'lucide-react'
+
+const EMPTY_PRODUCT = {
+  name: '',
+  price: '',
+  details: '',
+  photo: '',
+  photoFile: null,
+}
 
 export default function CatalogPage() {
   const navigate = useNavigate()
   const { tenantSlug } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
-  const {
-    getBusinessBySlug,
-    currentUser,
-    demoBusiness,
-    addService,
-    removeService,
-  } = useAuth()
-  const { data } = useData()
 
-  // Determinar negocio
-  let targetBusiness = null
-  if (tenantSlug) {
-    targetBusiness = getBusinessBySlug(tenantSlug)
-  } else {
-    targetBusiness = currentUser || demoBusiness
-  }
+  const {
+    removeService,
+    addCatalogItem,
+    removeCatalogItem,
+    uploadCatalogItemPhoto,
+  } = useAuth()
+
+  const { targetBusiness, isOwner, loading, notFound, error } =
+    useBusinessView(tenantSlug)
 
   const theme = normalizeTheme(targetBusiness)
+  const { model, items } = getBusinessItems(targetBusiness)
+  const usesLegacyServices = model === 'services'
 
-  const isOwner = Boolean(
-    currentUser && targetBusiness && currentUser.id === targetBusiness.id
-  )
-
-  const businessName = targetBusiness?.name || data.profile.name
-  const whatsapp = targetBusiness?.whatsapp || data.profile.whatsapp
-  const services = targetBusiness?.services || data.services || []
+  const businessName = targetBusiness?.name || 'Catálogo'
+  const whatsapp = targetBusiness?.whatsapp || ''
   const backUrl = tenantSlug
     ? `/${tenantSlug}`
     : targetBusiness?.slug
-    ? `/${targetBusiness.slug}`
-    : '/feed'
+      ? `/${targetBusiness.slug}`
+      : '/feed'
 
   // Modal para añadir producto
   const [showAddModal, setShowAddModal] = useState(false)
   const [toast, setToast] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [newProduct, setNewProduct] = useState(EMPTY_PRODUCT)
 
-  // Formulario del nuevo producto
-  const [newProduct, setNewProduct] = useState({
-    name: '',
-    price: '',
-    details: '',
-    photo: '',
-  })
-
-  // Si llega con query param `?add=true`, abrir automáticamente el formulario
-  useEffect(() => {
-    if (searchParams.get('add') === 'true' && isOwner) {
-      setShowAddModal(true)
-    }
-  }, [searchParams, isOwner])
+  // `?add=true` abre el modal sin necesidad de un efecto de sincronización.
+  const shouldAutoOpenAdd = searchParams.get('add') === 'true' && isOwner
+  const isAddModalOpen = showAddModal || shouldAutoOpenAdd
 
   const showNotification = (msg) => {
     setToast(msg)
@@ -86,38 +80,131 @@ export default function CatalogPage() {
     const file = e.target.files[0]
     if (!file) return
 
+    if (!file.type.startsWith('image/')) {
+      showNotification('⚠️ El archivo debe ser una imagen')
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      showNotification('⚠️ La imagen no debe superar los 5MB')
+      return
+    }
+
     const reader = new FileReader()
     reader.onload = (ev) => {
-      setNewProduct((prev) => ({ ...prev, photo: ev.target.result }))
+      setNewProduct((prev) => ({
+        ...prev,
+        photo: ev.target.result,
+        photoFile: file,
+      }))
     }
     reader.readAsDataURL(file)
   }
 
-  const handleSaveProduct = (e) => {
+  const handleSaveProduct = async (e) => {
     e.preventDefault()
-    if (!newProduct.name.trim()) return
+    if (!newProduct.name.trim() || saving) return
 
-    addService(targetBusiness.id, {
-      name: newProduct.name.trim(),
-      price: parseFloat(newProduct.price) || 0,
-      details: newProduct.details.trim(),
-      photo: newProduct.photo,
-    })
+    setSaving(true)
 
-    setNewProduct({
-      name: '',
-      price: '',
-      details: '',
-      photo: '',
-    })
+    try {
+      const payload = {
+        name: newProduct.name.trim(),
+        price: parseFloat(newProduct.price) || 0,
+        details: newProduct.details.trim(),
+        type: 'service',
+        isActive: true,
+      }
 
-    handleCloseModal()
-    showNotification('✅ ¡Producto añadido a tu catálogo!')
+      // El catálogo nuevo es la fuente de verdad. Si el negocio venía del
+      // modelo legacy, `addCatalogItem` migra sus servicios antes de crear.
+      const created = await addCatalogItem(payload)
+
+      if (newProduct.photoFile && created?.id) {
+        await uploadCatalogItemPhoto(created.id, newProduct.photoFile)
+      }
+
+      setNewProduct(EMPTY_PRODUCT)
+      handleCloseModal()
+      showNotification('✅ ¡Producto añadido a tu catálogo!')
+    } catch (saveError) {
+      showNotification(`⚠️ ${getFriendlyErrorMessage(saveError)}`)
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const handleDeleteProduct = (serviceId) => {
-    removeService(targetBusiness.id, serviceId)
-    showNotification('🗑️ Producto eliminado del catálogo')
+  const handleDeleteProduct = async (productId) => {
+    try {
+      if (usesLegacyServices) {
+        await removeService(productId)
+      } else {
+        await removeCatalogItem(productId)
+      }
+      showNotification('🗑️ Producto eliminado del catálogo')
+    } catch (deleteError) {
+      showNotification(`⚠️ ${getFriendlyErrorMessage(deleteError)}`)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <p className="text-sm text-text-medium">Cargando catálogo...</p>
+      </div>
+    )
+  }
+
+  if (notFound || (!targetBusiness && tenantSlug)) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div className="bg-card rounded-3xl p-8 max-w-md w-full border border-border-custom shadow-md space-y-4">
+          <div className="text-5xl">🔍</div>
+          <h2 className="text-xl font-bold text-text-dark">
+            Catálogo no encontrado
+          </h2>
+          <p className="text-xs sm:text-sm text-text-medium">
+            No existe un catálogo público para{' '}
+            <span className="font-mono font-semibold text-primary-dark">
+              /{tenantSlug}
+            </span>
+            . Puede que el negocio aún esté en revisión.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/feed')}
+            className="w-full py-2.5 px-4 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dark transition-all cursor-pointer"
+          >
+            Ver catálogo de ejemplo
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div className="bg-card rounded-3xl p-8 max-w-md w-full border border-border-custom shadow-md space-y-4">
+          <div className="text-5xl">📡</div>
+          <h2 className="text-xl font-bold text-text-dark">
+            No pudimos cargar el catálogo
+          </h2>
+          <p className="text-xs sm:text-sm text-text-medium">
+            {error.message || 'Revisa tu conexión e inténtalo de nuevo.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="w-full py-2.5 px-4 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dark transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <RefreshCw className="w-4 h-4" />
+            <span>Reintentar</span>
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -190,12 +277,12 @@ export default function CatalogPage() {
         </div>
 
         {/* Cuadrícula de servicios / productos */}
-        {services.length > 0 ? (
+        {items.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {services.map((service) => (
+            {items.map((item) => (
               <ServiceCard
-                key={service.id}
-                service={service}
+                key={item.id}
+                service={item}
                 whatsapp={whatsapp}
                 onDelete={isOwner ? handleDeleteProduct : undefined}
                 theme={theme}
@@ -242,7 +329,7 @@ export default function CatalogPage() {
       </div>
 
       {/* Modal para añadir producto */}
-      {showAddModal && (
+      {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div
             className="rounded-3xl shadow-2xl border max-w-[480px] w-full overflow-hidden animate-slide-up"
@@ -386,7 +473,11 @@ export default function CatalogPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          setNewProduct((prev) => ({ ...prev, photo: '' }))
+                          setNewProduct((prev) => ({
+                            ...prev,
+                            photo: '',
+                            photoFile: null,
+                          }))
                         }
                         className="ml-2 text-xs text-red-500 hover:underline cursor-pointer"
                       >
@@ -400,16 +491,22 @@ export default function CatalogPage() {
               <div className="flex gap-2.5 pt-3">
                 <button
                   type="submit"
-                  className="flex-1 py-3 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  disabled={saving}
+                  className="flex-1 py-3 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
                   style={{ backgroundColor: theme.accent }}
                 >
-                  <Check className="w-4 h-4" />
-                  <span>Guardar en el Catálogo</span>
+                  {saving ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Check className="w-4 h-4" />
+                  )}
+                  <span>{saving ? 'Guardando...' : 'Guardar en el Catálogo'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleCloseModal}
-                  className="py-3 px-4 border rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer opacity-80 hover:opacity-100"
+                  disabled={saving}
+                  className="py-3 px-4 border rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer opacity-80 hover:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     borderColor: theme.borderColor,
                     color: theme.textColor,

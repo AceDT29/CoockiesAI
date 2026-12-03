@@ -1,12 +1,9 @@
-import { useData } from '../context/DataContext'
 import { normalizeTheme } from '../constants/themeTemplates'
 import { Tag } from 'lucide-react'
 
 export default function ProfileCard({ business }) {
-  const { data } = useData()
-
-  const name = business?.name || data.profile.name
-  const photo = business?.photo || data.profile.photo
+  const name = business?.name || 'CookiesAI'
+  const photo = business?.photo || ''
   const tagline = business?.tagline || ''
   const category = business?.category || ''
 

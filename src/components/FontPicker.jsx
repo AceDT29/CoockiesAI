@@ -4,7 +4,7 @@ import {
   FONT_CATEGORIES,
   DEFAULT_HEADING_FONT,
 } from '../constants/fonts'
-import { Check, Info, Sparkles } from 'lucide-react'
+import { Check, Sparkles } from 'lucide-react'
 
 export default function FontPicker({
   selectedFontId = 'poppins',

@@ -1,3 +1,5 @@
+/* eslint-disable react-refresh/only-export-components -- Este módulo comparte
+   constantes de iconos junto al componente SocialIcon. */
 import facebookIcon from '../assets/facebook.svg'
 import instagramIcon from '../assets/instagram.svg'
 import linkedinIcon from '../assets/linkedin.svg'

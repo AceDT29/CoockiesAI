@@ -1,23 +1,38 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { Mail, Lock, LogIn, Store, Sparkles, AlertCircle } from 'lucide-react'
+import {
+  AlertCircle,
+  Loader2,
+  Lock,
+  LogIn,
+  Mail,
+  Store,
+} from 'lucide-react'
+
+function getLandingPath(user, business, status) {
+  if (status === 'active' || status === 'trial') {
+    return business?.slug || user?.slug ? `/${business?.slug || user?.slug}` : '/admin'
+  }
+
+  return '/pendiente'
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const { login, demoBusiness, currentUser } = useAuth()
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { login, user, business, accountStatus, initializing } = useAuth()
   const navigate = useNavigate()
 
-  // Si ya tiene sesión activa, redirigir a la vista principal de su perfil
+  // Si ya tiene sesión activa, llevarlo a donde corresponde.
   useEffect(() => {
-    if (currentUser?.slug) {
-      navigate(`/${currentUser.slug}`, { replace: true })
-    }
-  }, [currentUser, navigate])
+    if (initializing || !user) return
+    navigate(getLandingPath(user, business, accountStatus), { replace: true })
+  }, [initializing, user, business, accountStatus, navigate])
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
@@ -26,21 +41,16 @@ export default function LoginPage() {
       return
     }
 
-    const result = login(email, password)
-    if (result.success) {
-      sessionStorage.setItem('cookiesai-auth', 'true')
-      // Redirigir a la vista principal del perfil de su negocio
-      navigate(`/${result.business.slug}`)
-    } else {
-      setError(result.error || 'Credenciales incorrectas')
-    }
-  }
+    setIsSubmitting(true)
+    const result = await login(email, password)
+    setIsSubmitting(false)
 
-  // Ayudante para pruebas rápidas
-  const handleUseDemo = () => {
-    setEmail(demoBusiness.email)
-    setPassword(demoBusiness.password)
-    setError('')
+    if (!result.success) {
+      setError(result.error || 'Credenciales incorrectas')
+      return
+    }
+
+    navigate(getLandingPath(result.user, result.business, result.status))
   }
 
   return (
@@ -108,27 +118,20 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            className="w-full py-3 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl text-sm font-semibold cursor-pointer transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 flex items-center justify-center gap-2 mt-2"
+            disabled={isSubmitting}
+            className="w-full py-3 bg-gradient-to-r from-primary to-primary-dark text-white rounded-xl text-sm font-semibold cursor-pointer transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 flex items-center justify-center gap-2 mt-2 disabled:opacity-70 disabled:cursor-not-allowed disabled:hover:translate-y-0"
           >
-            <LogIn className="w-4 h-4" />
-            <span>Ingresar al Panel</span>
+            {isSubmitting ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <LogIn className="w-4 h-4" />
+            )}
+            <span>{isSubmitting ? 'Ingresando...' : 'Ingresar al Panel'}</span>
           </button>
         </form>
 
-        {/* Botón de acceso rápido para pruebas con cuenta Demo */}
-        <div className="mt-5 pt-4 border-t border-border-custom/80">
-          <button
-            type="button"
-            onClick={handleUseDemo}
-            className="w-full py-2 px-3 text-xs font-medium text-text-medium bg-cream hover:bg-cream/80 border border-border-custom rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-primary" />
-            <span>Usar cuenta Demo de prueba</span>
-          </button>
-        </div>
-
         {/* Enlace para registrar un negocio */}
-        <div className="mt-4 pt-3 text-xs text-text-medium">
+        <div className="mt-5 pt-4 border-t border-border-custom/80 text-xs text-text-medium">
           ¿Aún no tienes cuenta?{' '}
           <Link
             to="/register"

@@ -1,19 +1,15 @@
-import { useData } from '../context/DataContext'
 import { Trash2 } from 'lucide-react'
 
 export default function ServiceCard({ service, whatsapp, onDelete, theme }) {
-  const { getWhatsAppLink, data } = useData()
+  const whatsappNumber = String(whatsapp || '').replace(/\D/g, '')
 
   const handleSchedule = () => {
-    const targetWhatsapp = whatsapp || data.profile.whatsapp
-    if (whatsapp) {
-      const message = encodeURIComponent(
-        `Hola me gustaría ordenar/solicitar: *${service.name}* - ${service.details} - Precio: $${service.price}`
-      )
-      window.open(`https://wa.me/${targetWhatsapp}?text=${message}`, '_blank')
-    } else {
-      window.open(getWhatsAppLink(service), '_blank')
-    }
+    if (!whatsappNumber) return
+
+    const message = encodeURIComponent(
+      `Hola me gustaría ordenar/solicitar: *${service.name}* - ${service.details} - Precio: $${service.price}`
+    )
+    window.open(`https://wa.me/${whatsappNumber}?text=${message}`, '_blank')
   }
 
   const cardStyle = theme
@@ -103,11 +99,12 @@ export default function ServiceCard({ service, whatsapp, onDelete, theme }) {
       <div className="p-5 pt-0">
         <button
           type="button"
-          className="w-full py-3 bg-whatsapp text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:bg-whatsapp-hover hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(37,211,102,0.3)] cursor-pointer shadow-xs"
+          disabled={!whatsappNumber}
+          className="w-full py-3 bg-whatsapp text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:bg-whatsapp-hover hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(37,211,102,0.3)] cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
           onClick={handleSchedule}
         >
           <span className="text-base">💬</span>
-          <span>Pedir por WhatsApp</span>
+          <span>{whatsappNumber ? 'Pedir por WhatsApp' : 'WhatsApp no disponible'}</span>
         </button>
       </div>
     </div>

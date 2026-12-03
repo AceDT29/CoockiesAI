@@ -49,6 +49,7 @@ export default function RegisterPage() {
   })
 
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false)
+  const [logoFile, setLogoFile] = useState(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -66,18 +67,25 @@ export default function RegisterPage() {
     setFormData((prev) => ({ ...prev, ...update }))
   }
 
-  // Handle image upload with base64 conversion
+  // Guarda el archivo real para subirlo como binario al backend y una
+  // vista previa local (data URL) solo para el formulario.
   const handlePhotoUpload = (e) => {
     const file = e.target.files[0]
     if (!file) return
 
-    if (file.size > 2 * 1024 * 1024) {
-      setError('La imagen no debe superar los 2MB para pruebas en localStorage.')
+    if (!file.type.startsWith('image/')) {
+      setError('El archivo debe ser una imagen (JPG, PNG o WEBP).')
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError('La imagen no debe superar los 5MB.')
       return
     }
 
     const reader = new FileReader()
     reader.onload = (ev) => {
+      setLogoFile(file)
       setFormData((prev) => ({ ...prev, photo: ev.target.result }))
       setError('')
     }
@@ -85,10 +93,11 @@ export default function RegisterPage() {
   }
 
   const handleRemovePhoto = () => {
+    setLogoFile(null)
     setFormData((prev) => ({ ...prev, photo: '' }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
@@ -108,8 +117,8 @@ export default function RegisterPage() {
       return
     }
 
-    if (formData.password.length < 4) {
-      setError('La contraseña debe tener al menos 4 caracteres.')
+    if (formData.password.length < 6) {
+      setError('La contraseña debe tener al menos 6 caracteres.')
       return
     }
 
@@ -125,7 +134,7 @@ export default function RegisterPage() {
 
     setIsSubmitting(true)
 
-    const result = registerBusiness({
+    const result = await registerBusiness({
       name: formData.name,
       slug: formData.slug || formData.name,
       email: formData.email,
@@ -133,7 +142,7 @@ export default function RegisterPage() {
       whatsapp: formData.whatsapp,
       category: formData.category,
       tagline: formData.tagline,
-      photo: formData.photo,
+      logoFile,
       theme: formData.theme,
       gradient: formData.theme.navbar,
       gradientPreset: formData.theme.preset || formData.theme.id,
@@ -145,9 +154,8 @@ export default function RegisterPage() {
       return
     }
 
-    // Navegar al perfil del negocio recién creado
-    sessionStorage.setItem('cookiesai-auth', 'true')
-    navigate(`/${result.business.slug}`)
+    // El backend crea el negocio en pending_approval: mostrar la vista de espera.
+    navigate('/pendiente', { replace: true })
   }
 
   return (
@@ -412,7 +420,7 @@ export default function RegisterPage() {
                   <input
                     type="password"
                     required
-                    placeholder="Mínimo 4 caracteres"
+                    placeholder="Mínimo 6 caracteres"
                     value={formData.password}
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, password: e.target.value }))

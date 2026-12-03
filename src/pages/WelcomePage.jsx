@@ -1,19 +1,31 @@
 import { useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import heroImg from '../assets/hero.png'
 import { Store, ArrowRight, Sparkles, LogIn } from 'lucide-react'
 
 export default function WelcomePage() {
   const navigate = useNavigate()
-  const { currentUser } = useAuth()
+  const { user, business, accountStatus, initializing } = useAuth()
 
-  // Si existe un usuario autenticado, redirigir automáticamente a la vista principal de su perfil
+  // Si existe una sesión, llevar al usuario a su panel o a la vista de espera.
   useEffect(() => {
-    if (currentUser?.slug) {
-      navigate(`/${currentUser.slug}`, { replace: true })
+    if (initializing || !user) return
+
+    if (accountStatus === 'active' || accountStatus === 'trial') {
+      navigate(business?.slug ? `/${business.slug}` : '/admin', {
+        replace: true,
+      })
+      return
     }
-  }, [currentUser, navigate])
+
+    navigate('/pendiente', { replace: true })
+  }, [initializing, user, business, accountStatus, navigate])
+
+  const navbar =
+    business?.theme?.navbar ||
+    business?.gradient ||
+    'linear-gradient(135deg, #d4a373 0%, #b8885a 100%)'
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center pb-10 px-4">
@@ -22,9 +34,7 @@ export default function WelcomePage() {
         <div
           className="h-24 relative border-b border-border-custom transition-all duration-300"
           style={{
-            background:
-              currentUser?.gradient ||
-              'linear-gradient(135deg, #d4a373 0%, #b8885a 100%)',
+            background: navbar,
           }}
         />
 
