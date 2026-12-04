@@ -1,0 +1,3 @@
+# Rutas públicas del SPA (por ejemplo /mi-negocio/catalogo/42).
+# Sin esta regla, el hosting devuelve 404 al abrir un enlace compartido.
+/*    /index.html   200

@@ -26,6 +26,7 @@ function App() {
           {/* Rutas dinámicas para cada negocio registrado */}
           <Route path="/:tenantSlug" element={<HomePage />} />
           <Route path="/:tenantSlug/catalogo" element={<CatalogPage />} />
+          <Route path="/:tenantSlug/catalogo/:itemId" element={<CatalogPage />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

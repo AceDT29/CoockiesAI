@@ -1,16 +1,19 @@
-import { Trash2 } from 'lucide-react'
+import { Eye, Trash2 } from 'lucide-react'
+import { buildItemWhatsappUrl } from '../utils/whatsapp'
 
-export default function ServiceCard({ service, whatsapp, onDelete, theme }) {
-  const whatsappNumber = String(whatsapp || '').replace(/\D/g, '')
-
-  const handleSchedule = () => {
-    if (!whatsappNumber) return
-
-    const message = encodeURIComponent(
-      `Hola me gustaría ordenar/solicitar: *${service.name}* - ${service.details} - Precio: $${service.price}`
-    )
-    window.open(`https://wa.me/${whatsappNumber}?text=${message}`, '_blank')
-  }
+export default function ServiceCard({
+  service,
+  whatsapp,
+  onDelete,
+  onOpen,
+  detailUrl,
+  theme,
+}) {
+  const whatsappUrl = buildItemWhatsappUrl({
+    whatsapp,
+    item: service,
+    itemUrl: detailUrl,
+  })
 
   const cardStyle = theme
     ? {
@@ -19,6 +22,22 @@ export default function ServiceCard({ service, whatsapp, onDelete, theme }) {
         color: theme.textColor,
       }
     : undefined
+
+  const media = service.photo ? (
+    <img
+      src={service.photo}
+      alt={service.name}
+      className="w-full h-full object-cover"
+    />
+  ) : (
+    <span className="text-5xl text-white select-none drop-shadow-md">🍪</span>
+  )
+
+  const mediaStyle = {
+    background:
+      theme?.navbar || 'linear-gradient(135deg, #fef9f0 0%, #e8cdb0 100%)',
+    borderColor: theme?.borderColor || '#e8ddd0',
+  }
 
   return (
     <div
@@ -42,23 +61,25 @@ export default function ServiceCard({ service, whatsapp, onDelete, theme }) {
       )}
 
       <div>
-        <div
-          className="w-full h-[180px] overflow-hidden flex items-center justify-center border-b"
-          style={{
-            background: theme?.navbar || 'linear-gradient(135deg, #fef9f0 0%, #e8cdb0 100%)',
-            borderColor: theme?.borderColor || '#e8ddd0',
-          }}
-        >
-          {service.photo ? (
-            <img
-              src={service.photo}
-              alt={service.name}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <span className="text-5xl text-white select-none drop-shadow-md">🍪</span>
-          )}
-        </div>
+        {onOpen ? (
+          <button
+            type="button"
+            onClick={onOpen}
+            title={`Ver detalle de ${service.name}`}
+            className="w-full h-[180px] overflow-hidden flex items-center justify-center border-b cursor-pointer"
+            style={mediaStyle}
+          >
+            {media}
+          </button>
+        ) : (
+          <div
+            className="w-full h-[180px] overflow-hidden flex items-center justify-center border-b"
+            style={mediaStyle}
+          >
+            {media}
+          </div>
+        )}
+
         <div className="p-5">
           {/* Título del producto con la fuente de marca */}
           <h3
@@ -84,28 +105,53 @@ export default function ServiceCard({ service, whatsapp, onDelete, theme }) {
           </p>
 
           {/* Detalles y descripción del producto con la tipografía de marca */}
-          <p
-            className="text-xs sm:text-sm leading-relaxed mb-4 line-clamp-3"
-            style={{
-              fontFamily: theme?.fontHeading,
-              color: theme?.textLight || '#5a4a3a',
-            }}
-          >
-            {service.details}
-          </p>
+          {service.details && (
+            <p
+              className="text-xs sm:text-sm leading-relaxed mb-4 line-clamp-3"
+              style={{
+                fontFamily: theme?.fontHeading,
+                color: theme?.textLight || '#5a4a3a',
+              }}
+            >
+              {service.details}
+            </p>
+          )}
+
+          {onOpen && (
+            <button
+              type="button"
+              onClick={onOpen}
+              className="mb-4 text-xs font-bold inline-flex items-center gap-1.5 hover:underline underline-offset-2 cursor-pointer"
+              style={{ color: theme?.accent || '#b8885a' }}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>Ver detalle</span>
+            </button>
+          )}
         </div>
       </div>
 
       <div className="p-5 pt-0">
-        <button
-          type="button"
-          disabled={!whatsappNumber}
-          className="w-full py-3 bg-whatsapp text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:bg-whatsapp-hover hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(37,211,102,0.3)] cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
-          onClick={handleSchedule}
-        >
-          <span className="text-base">💬</span>
-          <span>{whatsappNumber ? 'Pedir por WhatsApp' : 'WhatsApp no disponible'}</span>
-        </button>
+        {whatsappUrl ? (
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="w-full py-3 bg-whatsapp text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:bg-whatsapp-hover hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(37,211,102,0.3)] cursor-pointer shadow-xs"
+          >
+            <span className="text-base">💬</span>
+            <span>Pedir por WhatsApp</span>
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="w-full py-3 bg-whatsapp text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-xs opacity-50 cursor-not-allowed"
+          >
+            <span className="text-base">💬</span>
+            <span>WhatsApp no disponible</span>
+          </button>
+        )}
       </div>
     </div>
   )

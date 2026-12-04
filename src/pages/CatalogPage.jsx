@@ -4,8 +4,10 @@ import { useAuth } from '../context/AuthContext'
 import { getFriendlyErrorMessage } from '../constants/authStatus'
 import { useBusinessView } from '../hooks/useBusinessView'
 import { getBusinessItems } from '../services/adapters'
+import { getCatalogItemPath } from '../utils/whatsapp'
 import { normalizeTheme } from '../constants/themeTemplates'
 import ServiceCard from '../components/ServiceCard'
+import CatalogItemDetail from '../components/CatalogItemDetail'
 import {
   ArrowLeft,
   Check,
@@ -28,7 +30,7 @@ const EMPTY_PRODUCT = {
 
 export default function CatalogPage() {
   const navigate = useNavigate()
-  const { tenantSlug } = useParams()
+  const { tenantSlug, itemId } = useParams()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const {
@@ -52,6 +54,18 @@ export default function CatalogPage() {
     : targetBusiness?.slug
       ? `/${targetBusiness.slug}`
       : '/feed'
+
+  const catalogSlug = tenantSlug || targetBusiness?.slug || ''
+  const catalogUrl = catalogSlug ? `/${catalogSlug}/catalogo` : '/catalogo'
+  // Busca en el modelo visible y, como respaldo, en los servicios legacy que
+  // siguen existiendo tras la migración. Así los enlaces antiguos no mueren.
+  const legacyItems = Array.isArray(targetBusiness?.services)
+    ? targetBusiness.services
+    : []
+  const selectedItem = itemId
+    ? items.find((item) => String(item.id) === String(itemId)) ||
+      legacyItems.find((item) => String(item.id) === String(itemId))
+    : null
 
   // Modal para añadir producto
   const [showAddModal, setShowAddModal] = useState(false)
@@ -207,6 +221,60 @@ export default function CatalogPage() {
     )
   }
 
+  // Vista ampliada de un ítem concreto: /:slug/catalogo/:itemId
+  if (itemId) {
+    if (!selectedItem) {
+      return (
+        <div
+          className="flex-1 w-full min-h-[calc(100vh-65px)] px-4 pt-6 pb-16 flex items-center justify-center"
+          style={{ background: theme.background }}
+        >
+          <div
+            className="text-center p-8 rounded-3xl border max-w-md w-full space-y-4 shadow-md"
+            style={{
+              backgroundColor: theme.cardBg,
+              borderColor: theme.borderColor,
+              color: theme.textColor,
+            }}
+          >
+            <div className="text-5xl">🔍</div>
+            <h2
+              className="text-xl font-bold"
+              style={{ fontFamily: theme.fontHeading }}
+            >
+              Producto no encontrado
+            </h2>
+            <p className="text-xs sm:text-sm" style={{ color: theme.textLight }}>
+              El enlace puede haber caducado o el producto ya no está
+              disponible en este catálogo.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate(catalogUrl)}
+              className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white transition-all hover:opacity-90 cursor-pointer"
+              style={{ backgroundColor: theme.accent }}
+            >
+              Volver al catálogo
+            </button>
+          </div>
+        </div>
+      )
+    }
+
+    return (
+      <CatalogItemDetail
+        key={selectedItem.id}
+        item={selectedItem}
+        businessName={businessName}
+        businessSlug={catalogSlug}
+        whatsapp={whatsapp}
+        theme={theme}
+        isOwner={isOwner}
+        onBack={() => navigate(catalogUrl)}
+      />
+    )
+  }
+
   return (
     <div
       className="flex-1 w-full min-h-[calc(100vh-65px)] px-4 pt-6 pb-16 transition-all duration-300"
@@ -279,15 +347,20 @@ export default function CatalogPage() {
         {/* Cuadrícula de servicios / productos */}
         {items.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {items.map((item) => (
-              <ServiceCard
-                key={item.id}
-                service={item}
-                whatsapp={whatsapp}
-                onDelete={isOwner ? handleDeleteProduct : undefined}
-                theme={theme}
-              />
-            ))}
+            {items.map((item) => {
+              const detailPath = getCatalogItemPath(catalogSlug, item.id)
+              return (
+                <ServiceCard
+                  key={item.id}
+                  service={item}
+                  whatsapp={whatsapp}
+                  detailUrl={detailPath}
+                  onOpen={detailPath ? () => navigate(detailPath) : undefined}
+                  onDelete={isOwner ? handleDeleteProduct : undefined}
+                  theme={theme}
+                />
+              )
+            })}
           </div>
         ) : (
           <div

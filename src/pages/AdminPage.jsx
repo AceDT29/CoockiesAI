@@ -8,10 +8,12 @@ import {
 import ThemeCustomizer from '../components/ThemeCustomizer'
 import { normalizeTheme, DEFAULT_THEME } from '../constants/themeTemplates'
 import { SocialIcon } from '../constants/socialIcons'
+import { getCatalogItemPath, isLocalUrl, toAbsoluteUrl } from '../utils/whatsapp'
 import {
   Check,
   Clock3,
   ExternalLink,
+  Link2,
   Loader2,
   LogOut,
   Palette,
@@ -494,6 +496,32 @@ export default function AdminPage() {
 
   const handleRemoveItem = (key) => {
     setItems((prev) => prev.filter((item) => item.key !== key))
+  }
+
+  const handleCopyItemLink = async (item) => {
+    if (!item.id) {
+      showToast('⚠️ Guarda el producto antes de copiar su enlace')
+      return
+    }
+
+    const path = getCatalogItemPath(business?.slug, item.id)
+    if (!path) {
+      showToast('⚠️ El negocio necesita un enlace público')
+      return
+    }
+
+    const url = toAbsoluteUrl(path)
+
+    try {
+      await navigator.clipboard.writeText(url)
+      showToast(
+        isLocalUrl(url)
+          ? '⚠️ Enlace copiado. Solo funciona en tu red local; configura VITE_PUBLIC_APP_URL para compartirlo fuera.'
+          : '✅ Enlace público del producto copiado'
+      )
+    } catch {
+      window.prompt('Copia el enlace público del producto:', url)
+    }
   }
 
   const handleSaveCatalog = async () => {
@@ -1119,17 +1147,30 @@ export default function AdminPage() {
             key={item.key}
             className="p-4 sm:p-5 bg-cream rounded-2xl mb-4 border border-border-custom/80"
           >
-            <div className="flex justify-between items-center mb-3">
+            <div className="flex justify-between items-center mb-3 gap-2 flex-wrap">
               <span className="text-sm font-bold text-text-dark">
                 Producto #{idx + 1}: {item.name || '(Sin título)'}
               </span>
-              <button
-                className={btnDanger}
-                onClick={() => handleRemoveItem(item.key)}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Eliminar</span>
-              </button>
+              <div className="flex items-center gap-2">
+                {item.id && (
+                  <button
+                    type="button"
+                    className="py-2 px-3 rounded-xl text-xs font-semibold bg-primary/10 text-primary-dark hover:bg-primary/20 transition-all inline-flex items-center gap-1.5 cursor-pointer"
+                    onClick={() => handleCopyItemLink(item)}
+                    title="Copiar enlace público del producto"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>Copiar enlace</span>
+                  </button>
+                )}
+                <button
+                  className={btnDanger}
+                  onClick={() => handleRemoveItem(item.key)}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Eliminar</span>
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
