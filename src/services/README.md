@@ -1,6 +1,6 @@
 # Servicios de API
 
-Capa única de comunicación con `CookiesAIServer`. Las páginas y contextos
+Capa única de comunicación con `CocoteroAIServer`. Las páginas y contextos
 deben importar desde aquí, nunca llamar a `fetch` directamente.
 
 ```js
@@ -48,7 +48,7 @@ import {
 - `http` renueva el access token automáticamente ante un `401` (una sola
   renovación en vuelo) y reintenta la petición una vez.
 - Si el servidor rechaza el refresh (400/401/403), limpia la sesión y emite
-  `cookiesai:session-expired`. Un fallo de red o un 5xx conserva la sesión.
+  `cocoteroai:session-expired`. Un fallo de red o un 5xx conserva la sesión.
 - Las funciones de negocio devuelven objetos ya adaptados con `mapBusiness`,
   `mapService`, `mapCatalogItem`, etc.
 - Las subidas usan el `File` original (binario), no data URLs base64.

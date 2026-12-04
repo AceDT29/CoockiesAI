@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import AuthBackground from '../components/AuthBackground'
 import {
   AlertCircle,
   Loader2,
@@ -54,10 +55,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex-1 flex items-center justify-center p-5">
-      <div className="bg-card rounded-3xl shadow-[0_8px_30px_rgba(180,150,100,0.15)] border border-border-custom p-8 sm:p-10 max-w-[420px] w-full text-center transition-all duration-300">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-light/40 to-primary/30 flex items-center justify-center mx-auto mb-4 text-3xl shadow-sm border border-border-custom">
-          🍪
+    <AuthBackground contentClassName="items-center justify-center p-5">
+      <div className="bg-card/90 backdrop-blur-md rounded-3xl shadow-[0_20px_60px_rgba(45,32,19,0.28)] border border-white/60 p-8 sm:p-10 max-w-[420px] w-full text-center transition-all duration-300">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-light/40 to-primary/30 flex items-center justify-center mx-auto mb-4 shadow-sm border border-border-custom">
+          <Store className="w-8 h-8 text-primary-dark" />
         </div>
 
         <h1 className="text-2xl font-bold text-text-dark mb-1">
@@ -142,6 +143,6 @@ export default function LoginPage() {
           </Link>
         </div>
       </div>
-    </div>
+    </AuthBackground>
   )
 }

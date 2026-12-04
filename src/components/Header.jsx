@@ -62,47 +62,42 @@ export default function Header() {
 
   return (
     <header
-      className="grid grid-cols-3 items-center md:flex md:justify-between px-4 sm:px-6 py-3 sm:py-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.15)] sticky top-0 z-50 transition-all duration-300"
+      className="flex items-center justify-between gap-2 px-4 sm:px-6 py-3 sm:py-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.15)] sticky top-0 z-50 transition-all duration-300"
       style={{ background: navbarGradient }}
     >
-      {/* Espaciador izquierdo en móvil para centrar el logo */}
-      <div className="md:hidden" />
-
       {/* Logo */}
-      <div className="justify-self-center px-2 md:justify-self-start">
-        <div className="font-pacifico px-2 text-2xl sm:text-[26px] text-white drop-shadow-[2px_2px_4px_rgba(0,0,0,0.2)] flex items-center gap-1">
-          <NavLink to={homePath}>
-            {business?.name || user?.displayName || 'CookiesAI'}
+      <div className="min-w-0 px-1 md:px-2">
+        <div className="font-pacifico truncate text-base min-[360px]:text-lg sm:text-[26px] text-white drop-shadow-[2px_2px_4px_rgba(0,0,0,0.2)] flex items-center gap-1">
+          <NavLink to={homePath} className="min-w-0 truncate">
+            {business?.name || user?.displayName || 'CocoteroAI'}
             <span className="not-italic text-xl sm:text-2xl"></span>
           </NavLink>
         </div>
       </div>
 
       {/* Navegación y Acciones de Sesión */}
-      <div className="justify-self-end flex items-center gap-2 sm:gap-3">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <nav className="hidden md:flex items-center gap-1.5">
           <NavLink
             to={homePath}
             className={({ isActive }) =>
-              `flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${
-                isActive
-                  ? 'bg-white text-gray-900 shadow-xs'
-                  : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
+              `flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${isActive
+                ? 'bg-white text-gray-900 shadow-md'
+                : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
               }`
             }
             end
           >
-            🏠 {user ? 'Mi Negocio' : 'Inicio'}
+            {user ? 'Mi Negocio' : 'Inicio'}
           </NavLink>
 
           {user && business && (
             <NavLink
               to={catalogPath}
               className={({ isActive }) =>
-                `flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${
-                  isActive
-                    ? 'bg-white text-gray-900 shadow-xs'
-                    : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
+                `flex items-center gap-1 px-3 py-2 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${isActive
+                  ? 'bg-white text-gray-900 shadow-xs'
+                  : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
                 }`
               }
             >
@@ -115,14 +110,13 @@ export default function Header() {
             <NavLink
               to="/feed"
               className={({ isActive }) =>
-                `flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${
-                  isActive
-                    ? 'bg-white text-gray-900 shadow-xs'
-                    : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
+                `flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-[13px] font-medium transition-all duration-300 ${isActive
+                  ? 'bg-white text-gray-900 shadow-xs'
+                  : 'text-white bg-white/15 hover:bg-white/25 backdrop-blur-xs'
                 }`
               }
             >
-              🏪 Feed Demo
+              Feed Demo
             </NavLink>
           )}
         </nav>
@@ -180,10 +174,9 @@ export default function Header() {
             <NavLink
               to="/login"
               className={({ isActive }) =>
-                `flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-300 ${
-                  isActive
-                    ? 'bg-white text-gray-900 shadow-xs'
-                    : 'text-white bg-white/15 hover:bg-white/25 border border-white/20'
+                `flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-300 ${isActive
+                  ? 'bg-white text-gray-900 shadow-xs'
+                  : 'text-white bg-white/15 hover:bg-white/25 border border-white/20'
                 }`
               }
             >
@@ -195,7 +188,8 @@ export default function Header() {
               className="flex items-center gap-1 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white text-gray-900 hover:bg-cream shadow-sm transition-all duration-300"
             >
               <UserPlus className="w-3.5 h-3.5" />
-              <span>Registrar Negocio</span>
+              <span className="sm:hidden">Registrar</span>
+              <span className="hidden sm:inline">Registrar Negocio</span>
             </NavLink>
           </div>
         )}

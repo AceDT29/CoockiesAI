@@ -1,4 +1,4 @@
-import { Eye, Trash2 } from 'lucide-react'
+import { Eye, Image as ImageIcon, Trash2 } from 'lucide-react'
 import { buildItemWhatsappUrl } from '../utils/whatsapp'
 
 export default function ServiceCard({
@@ -30,7 +30,7 @@ export default function ServiceCard({
       className="w-full h-full object-cover"
     />
   ) : (
-    <span className="text-5xl text-white select-none drop-shadow-md">🍪</span>
+    <ImageIcon className="w-12 h-12 text-white/80" />
   )
 
   const mediaStyle = {

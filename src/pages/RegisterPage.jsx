@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import AuthBackground from '../components/AuthBackground'
 import ThemeCustomizer from '../components/ThemeCustomizer'
 import { DEFAULT_THEME } from '../constants/themeTemplates'
 import {
@@ -159,8 +160,8 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex-1 py-8 px-4 flex justify-center items-start">
-      <div className="bg-card rounded-3xl shadow-[0_8px_30px_rgba(180,150,100,0.15)] border border-border-custom max-w-[660px] w-full overflow-hidden transition-all duration-300">
+    <AuthBackground contentClassName="items-center justify-start px-4 py-8">
+      <div className="bg-card/95 rounded-3xl shadow-[0_20px_60px_rgba(45,32,19,0.28)] border border-white/60 max-w-[660px] w-full overflow-hidden transition-all duration-300">
         {/* Encabezado visual */}
         <div className="bg-gradient-to-r from-primary-light/40 via-primary/30 to-primary-dark/30 p-6 sm:p-8 border-b border-border-custom text-center relative">
           <div className="inline-flex p-3 rounded-2xl bg-white shadow-md text-primary-dark mb-3">
@@ -213,11 +214,11 @@ export default function RegisterPage() {
             {/* URL personalizada / Slug */}
             <div>
               <label className="block text-xs font-semibold text-text-medium mb-1.5">
-                Tu enlace exclusivo en CookiesAI
+                Tu enlace exclusivo en CocoteroAI
               </label>
               <div className="flex items-center rounded-xl border-[1.5px] border-border-custom bg-cream overflow-hidden focus-within:border-primary focus-within:shadow-[0_0_0_3px_rgba(212,163,115,0.15)]">
                 <span className="bg-cream/80 px-3 py-2.5 text-xs text-text-light border-r border-border-custom font-mono">
-                  cookiesai.app/
+                  cocoteroai.app/
                 </span>
                 <input
                   type="text"
@@ -481,6 +482,6 @@ export default function RegisterPage() {
           </div>
         </form>
       </div>
-    </div>
+    </AuthBackground>
   )
 }

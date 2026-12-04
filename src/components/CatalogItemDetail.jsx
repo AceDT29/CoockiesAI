@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Check,
   Copy,
+  Image as ImageIcon,
   Link2,
   MessageCircle,
   Share2,
@@ -126,7 +127,7 @@ export default function CatalogItemDetail({
                   className="w-full h-full max-h-[520px] object-cover"
                 />
               ) : (
-                <span className="text-7xl select-none drop-shadow-md">🍪</span>
+                <ImageIcon className="w-16 h-16 text-white/80" />
               )}
             </div>
 

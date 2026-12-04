@@ -14,12 +14,12 @@ export default function ThemeCustomizer({
   const [activeTab, setActiveTab] = useState('templates')
 
   // Estados locales para personalización individual
-  const [customBg1, setCustomBg1] = useState('#fef9f0')
-  const [customBg2, setCustomBg2] = useState('#f7ede2')
-  const [customNav1, setCustomNav1] = useState('#d4a373')
-  const [customNav2, setCustomNav2] = useState('#b8885a')
-  const [customCardBg, setCustomCardBg] = useState(currentTheme.cardBg || '#ffffff')
-  const [customAccent, setCustomAccent] = useState(currentTheme.accent || '#d4a373')
+  const [customBg1, setCustomBg1] = useState('#fff7ec')
+  const [customBg2, setCustomBg2] = useState('#f9d3b0')
+  const [customNav1, setCustomNav1] = useState('#f9ba48')
+  const [customNav2, setCustomNav2] = useState('#d54039')
+  const [customCardBg, setCustomCardBg] = useState(currentTheme.cardBg || '#fffaf3')
+  const [customAccent, setCustomAccent] = useState(currentTheme.accent || '#d9603b')
   const [customIsDark, setCustomIsDark] = useState(currentTheme.isDark || false)
 
   const handleSelectTemplate = (template) => {
@@ -53,9 +53,9 @@ export default function ThemeCustomizer({
       cardBg: cardBg,
       accent: accent,
       accentDark: nav2,
-      textColor: isDark ? '#f8fafc' : '#2d2013',
-      textLight: isDark ? '#94a3b8' : '#8a7a6a',
-      borderColor: isDark ? '#334155' : '#e8ddd0',
+      textColor: isDark ? '#f8fafc' : '#3b2418',
+      textLight: isDark ? '#94a3b8' : '#8a6a55',
+      borderColor: isDark ? '#334155' : '#f2d3b6',
       isDark: isDark,
     })
   }
@@ -91,7 +91,7 @@ export default function ThemeCustomizer({
           style={{ background: currentTheme.navbar }}
         >
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-bold font-pacifico">CookiesAI🍪</span>
+            <span className="text-xs font-bold font-pacifico">CocoteroAI</span>
           </div>
           <span className="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-medium">
             Barra Superior (Navbar)

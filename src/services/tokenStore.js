@@ -10,11 +10,16 @@
  * cookies httpOnly desde el backend; mientras tanto, este es el punto único
  * de lectura/escritura para poder cambiar la estrategia sin tocar las vistas.
  */
-const ACCESS_TOKEN_KEY = 'cookiesai.accessToken'
-const REFRESH_TOKEN_KEY = 'cookiesai.refreshToken'
+const ACCESS_TOKEN_KEY = 'cocoteroai.accessToken'
+const REFRESH_TOKEN_KEY = 'cocoteroai.refreshToken'
 
-export const SESSION_CHANGE_EVENT = 'cookiesai:session-change'
-export const SESSION_EXPIRED_EVENT = 'cookiesai:session-expired'
+export const SESSION_CHANGE_EVENT = 'cocoteroai:session-change'
+export const SESSION_EXPIRED_EVENT = 'cocoteroai:session-expired'
+
+// Claves de la marca anterior (CookiesAI). Se migran una sola vez para que
+// el cambio de nombre no cierre la sesión de quien ya estaba dentro.
+const LEGACY_ACCESS_TOKEN_KEY = 'cookiesai.accessToken'
+const LEGACY_REFRESH_TOKEN_KEY = 'cookiesai.refreshToken'
 
 function getStorage() {
   try {
@@ -24,6 +29,27 @@ function getStorage() {
     return null
   }
 }
+
+function migrateLegacySession() {
+  const storage = getStorage()
+  if (!storage) return
+  try {
+    if (!storage.getItem(ACCESS_TOKEN_KEY)) {
+      const legacyAccess = storage.getItem(LEGACY_ACCESS_TOKEN_KEY)
+      if (legacyAccess) storage.setItem(ACCESS_TOKEN_KEY, legacyAccess)
+    }
+    if (!storage.getItem(REFRESH_TOKEN_KEY)) {
+      const legacyRefresh = storage.getItem(LEGACY_REFRESH_TOKEN_KEY)
+      if (legacyRefresh) storage.setItem(REFRESH_TOKEN_KEY, legacyRefresh)
+    }
+    storage.removeItem(LEGACY_ACCESS_TOKEN_KEY)
+    storage.removeItem(LEGACY_REFRESH_TOKEN_KEY)
+  } catch {
+    // Si el almacenamiento está bloqueado, la sesión seguirá solo en memoria.
+  }
+}
+
+migrateLegacySession()
 
 function readRaw(key) {
   const storage = getStorage()

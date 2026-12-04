@@ -198,7 +198,7 @@ export default function AccountStatusPage() {
           style={{ color: theme.textLight }}
         >
           El acceso público a <strong>{displayName}</strong> está pausado. Si
-          crees que se trata de un error, contacta al equipo de CookiesAI para
+          crees que se trata de un error, contacta al equipo de CocoteroAI para
           revisar tu caso.
         </p>
 
@@ -264,7 +264,7 @@ export default function AccountStatusPage() {
             Para reactivar tu cuenta
           </p>
           <p className="mt-1">
-            Contacta al administrador de CookiesAI y solicita la renovación o
+            Contacta al administrador de CocoteroAI y solicita la renovación o
             extensión de tu período.
           </p>
         </div>

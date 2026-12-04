@@ -2,8 +2,27 @@ import { DEFAULT_HEADING_FONT, READABLE_BODY_FONT } from './fonts'
 
 export const THEME_TEMPLATES = [
   {
+    // Identidad visual de CocoteroAI: atardecer tropical, arena cálida y
+    // terracota. Es la plantilla por defecto para nuevos negocios.
+    id: 'classic-cocotero',
+    name: 'Classic Cocotero',
+    category: 'Tropical & Cálido',
+    background: 'linear-gradient(180deg, #fff7ec 0%, #fde6cf 60%, #f9d3b0 100%)',
+    navbar: 'linear-gradient(135deg, #f9ba48 0%, #ed6e4e 55%, #d54039 100%)',
+    cardBg: '#fffaf3',
+    accent: '#d9603b',
+    accentDark: '#b8432a',
+    textColor: '#3b2418',
+    textLight: '#8a6a55',
+    borderColor: '#f2d3b6',
+    fontHeading: "'Pacifico', cursive",
+    fontHeadingId: 'pacifico',
+    fontBody: READABLE_BODY_FONT,
+    isDark: false,
+  },
+  {
     id: 'cookies-classic',
-    name: 'Cookies Clásico 🍪',
+    name: 'Cálido Artesanal',
     category: 'Cálido & Artesanal',
     background: 'linear-gradient(180deg, #fef9f0 0%, #f7ede2 100%)',
     navbar: 'linear-gradient(135deg, #d4a373 0%, #b8885a 100%)',

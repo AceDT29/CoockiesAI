@@ -11,6 +11,7 @@ import CatalogItemDetail from '../components/CatalogItemDetail'
 import {
   ArrowLeft,
   Check,
+  Image as ImageIcon,
   Loader2,
   PackagePlus,
   Plus,
@@ -525,7 +526,7 @@ export default function CatalogPage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <span className="text-2xl">🍪</span>
+                      <ImageIcon className="w-6 h-6 text-text-light" />
                     )}
                   </div>
                   <div>

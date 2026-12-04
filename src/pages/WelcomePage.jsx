@@ -1,7 +1,11 @@
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import heroImg from '../assets/hero.png'
+import AuthBackground from '../components/AuthBackground'
+import logo from '../assets/logo-circle.png'
+import link from '../assets/link.svg'
+import textGlobe from '../assets/textglobe.svg'
+import bookmark from '../assets/bookmarkCatalog.svg'
 import { Store, ArrowRight, Sparkles, LogIn } from 'lucide-react'
 
 export default function WelcomePage() {
@@ -28,27 +32,27 @@ export default function WelcomePage() {
     'linear-gradient(135deg, #d4a373 0%, #b8885a 100%)'
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center pb-10 px-4">
-      <div className="bg-card rounded-3xl shadow-[0_4px_20px_rgba(180,150,100,0.12)] max-w-[460px] w-full mt-6 mx-auto border border-border-custom overflow-hidden transition-all duration-300">
+    <AuthBackground contentClassName="items-center justify-center  px-4 pb-10">
+      <div className="bg-card/75 backdrop-blur-md rounded-3xl -z-10 shadow-[0_20px_60px_rgba(45,32,19,0.28)] max-w-[460px] w-full mt-6 mx-auto border border-white/60 overflow-hidden transition-all duration-300">
         {/* Banner decorativo superior con el gradiente característico */}
         <div
-          className="h-24 relative border-b border-border-custom transition-all duration-300"
+          className="h-24 relative border-b -z-10 border-border-custom transition-all duration-300"
           style={{
             background: navbar,
           }}
         />
 
-        {/* Sección de perfil / marca de CookiesAI */}
-        <div className="flex flex-col items-center -mt-14 px-6 pb-2 text-center">
-          <div className="w-[124px] h-[124px] rounded-full overflow-hidden border-4 border-card shadow-[0_6px_20px_rgba(180,150,100,0.25)] mb-3 bg-cream flex items-center justify-center">
-            {heroImg ? (
+        {/* Sección de perfil / marca de CocoteroAI */}
+        <div className="flex flex-col items-center z-10 -mt-14 p-3 text-center">
+          <div className="w-42 h-42 rounded-full overflow-hidden shadow-[0_6px_20px_rgba(180,150,100,0.25)] mb-3 bg-cream flex items-center justify-center">
+            {logo ? (
               <img
-                src={heroImg}
-                alt="CookiesAI"
+                src={logo}
+                alt="CocoteroAI"
                 className="w-full h-full object-cover"
               />
             ) : (
-              <span className="text-6xl select-none">🍪</span>
+              <Store className="w-14 h-14 text-primary-dark opacity-60" />
             )}
           </div>
 
@@ -58,7 +62,7 @@ export default function WelcomePage() {
           </span>
 
           <h1 className="font-pacifico text-3xl sm:text-4xl text-text-dark tracking-wide">
-            CookiesAI<span className="not-italic text-2xl ml-1">🍪</span>
+            CocoteroAI
           </h1>
         </div>
 
@@ -69,7 +73,7 @@ export default function WelcomePage() {
           </p>
           <p className="text-[14px] text-text-medium leading-relaxed">
             Con{' '}
-            <span className="font-semibold text-primary-dark">CookiesAI</span>{' '}
+            <span className="font-semibold text-primary-dark">CocoteroAI</span>{' '}
             lleva tu emprendimiento al siguiente nivel con tu catálogo interactivo
             y pedidos a WhatsApp.
           </p>
@@ -79,15 +83,21 @@ export default function WelcomePage() {
         <div className="px-6 pb-4">
           <div className="grid grid-cols-3 gap-2 text-center text-xs text-text-medium py-3 border-y border-border-custom/60 bg-cream/50 rounded-2xl">
             <div className="flex flex-col items-center gap-1">
-              <span className="text-lg">🔗</span>
+              <span className="text-lg w-8 h-8">
+                <img src={link} alt="" className='w-full h-full object-cover p-1' />
+              </span>
               <span className="font-medium">Tu propio enlace</span>
             </div>
             <div className="flex flex-col items-center gap-1">
-              <span className="text-lg">📋</span>
+              <span className="text-lg w-8 h-8">
+                <img src={bookmark} alt="" className='w-full h-full object-cover p-2' />
+              </span>
               <span className="font-medium">Catálogo dinámico</span>
             </div>
             <div className="flex flex-col items-center gap-1">
-              <span className="text-lg">💬</span>
+              <span className="text-lg w-8 h-8">
+                <img src={textGlobe} alt="" className='w-full h-full object-cover p-2' />
+              </span>
               <span className="font-medium">Pedidos directos</span>
             </div>
           </div>
@@ -124,6 +134,6 @@ export default function WelcomePage() {
           </button>
         </div>
       </div>
-    </div>
+    </AuthBackground>
   )
 }

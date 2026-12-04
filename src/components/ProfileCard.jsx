@@ -2,7 +2,7 @@ import { normalizeTheme } from '../constants/themeTemplates'
 import { Tag } from 'lucide-react'
 
 export default function ProfileCard({ business }) {
-  const name = business?.name || 'CookiesAI'
+  const name = business?.name || 'CocoteroAI'
   const photo = business?.photo || ''
   const tagline = business?.tagline || ''
   const category = business?.category || ''

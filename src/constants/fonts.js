@@ -108,7 +108,7 @@ export const AVAILABLE_FONTS = [
     name: 'Pacifico',
     category: 'handwriting',
     fontFamily: "'Pacifico', cursive",
-    description: 'La original de CookiesAI, divertida y playera',
+    description: 'La original de CocoteroAI, divertida y playera',
   },
   {
     id: 'dancing-script',
