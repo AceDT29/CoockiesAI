@@ -1,8 +1,129 @@
 import { useState } from 'react'
-import { Palette, Sliders, Check, Layout, Type } from 'lucide-react'
+import {
+  Check,
+  Layout,
+  LayoutGrid,
+  Link2,
+  Moon,
+  Palette,
+  Sliders,
+  Square,
+  Store,
+  Sun,
+  Type,
+} from 'lucide-react'
 import { THEME_TEMPLATES, DEFAULT_THEME } from '../constants/themeTemplates'
+import {
+  CATALOG_LAYOUTS,
+  getCatalogLayout,
+} from '../constants/catalogLayouts'
+import {
+  CORNER_STYLES,
+  DEFAULT_CORNER_STYLE,
+  getCornerStyle,
+} from '../constants/cornerStyles'
 import FontPicker from './FontPicker'
 import { DEFAULT_HEADING_FONT } from '../constants/fonts'
+
+function CatalogLayoutPreview({
+  layoutId,
+  theme,
+  cornerStyle = DEFAULT_CORNER_STYLE,
+}) {
+  const accent = theme.accent || '#d9603b'
+  const gradient =
+    theme.navbar ||
+    'linear-gradient(135deg, #f9ba48 0%, #ed6e4e 55%, #d54039 100%)'
+  const softLine = `${theme.textColor || '#3b2418'}24`
+  const isRounded = cornerStyle === 'rounded'
+  const radius = isRounded ? 6 : 0
+
+  if (layoutId === 'gallery') {
+    return (
+      <div className="grid h-[72px] grid-cols-3 grid-rows-2 gap-1">
+        <span
+          className="col-span-2 row-span-2 shadow-inner"
+          style={{
+            background: gradient,
+            ...(isRounded
+              ? { borderRadius: radius }
+              : {
+                  clipPath:
+                    'polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%)',
+                }),
+          }}
+        />
+        <span
+          style={{
+            background: `${accent}78`,
+            ...(isRounded
+              ? { borderRadius: radius }
+              : {
+                  clipPath:
+                    'polygon(0 0, 100% 0, 100% 100%, 8px 100%)',
+                }),
+          }}
+        />
+        <span style={{ background: `${accent}40`, borderRadius: radius }} />
+      </div>
+    )
+  }
+
+  if (layoutId === 'list') {
+    return (
+      <div className="flex h-[72px] flex-col justify-center gap-1.5">
+        {[0, 1, 2].map((row) => (
+          <div
+            key={row}
+            className="flex items-center gap-1.5 border border-black/5 bg-white/60 p-1"
+            style={{ borderRadius: radius }}
+          >
+            <span
+              className="h-4 w-6 shrink-0"
+              style={{
+                background: row === 0 ? gradient : `${accent}60`,
+                borderRadius: isRounded ? 3 : 0,
+              }}
+            />
+            <span
+              className="h-1.5 flex-1"
+              style={{
+                background: softLine,
+                borderRadius: isRounded ? 999 : 0,
+              }}
+            />
+            <span
+              className="h-1.5 w-4"
+              style={{
+                background: `${accent}90`,
+                borderRadius: isRounded ? 999 : 0,
+              }}
+            />
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid h-[72px] grid-cols-4 grid-rows-2 gap-1">
+      {Array.from({ length: 8 }).map((_, index) => (
+        <span
+          key={index}
+          style={{
+            background:
+              index === 0
+                ? gradient
+                : index % 3 === 0
+                  ? `${accent}70`
+                  : `${accent}38`,
+            borderRadius: radius,
+          }}
+        />
+      ))}
+    </div>
+  )
+}
 
 export default function ThemeCustomizer({
   value = DEFAULT_THEME,
@@ -25,6 +146,7 @@ export default function ThemeCustomizer({
   const handleSelectTemplate = (template) => {
     onChange({
       ...template,
+      customStyles: currentTheme.customStyles,
       preset: template.id,
       fontHeading: template.fontHeading || currentTheme.fontHeading || DEFAULT_HEADING_FONT,
       fontHeadingId: template.fontHeadingId || currentTheme.fontHeadingId || 'poppins',
@@ -68,6 +190,29 @@ export default function ThemeCustomizer({
     })
   }
 
+  const handleSelectCatalogLayout = (layoutId) => {
+    onChange({
+      ...currentTheme,
+      customStyles: {
+        ...(currentTheme.customStyles || {}),
+        catalogLayout: layoutId,
+      },
+    })
+  }
+
+  const handleSelectCornerStyle = (cornerStyleId) => {
+    onChange({
+      ...currentTheme,
+      customStyles: {
+        ...(currentTheme.customStyles || {}),
+        cornerStyle: cornerStyleId,
+      },
+    })
+  }
+
+  const selectedCatalogLayout = getCatalogLayout(currentTheme)
+  const selectedCornerStyle = getCornerStyle(currentTheme)
+
   return (
     <div className="space-y-4">
       {/* ========================================================
@@ -75,7 +220,7 @@ export default function ThemeCustomizer({
           1. NAVBAR  2. MAIN BACKGROUND  3. ELEMENTS / CARDS CON TIPOGRAFÍA
       ======================================================== */}
       <div className="overflow-hidden rounded-2xl border border-border-custom bg-card shadow-sm">
-        <div className="p-2.5 bg-cream/70 border-b border-border-custom flex items-center justify-between text-xs font-semibold text-text-medium">
+        <div className="p-2.5 bg-cream/70 border-b border-border-custom flex items-center justify-between text-xs font-semibold text-text-medium" data-tour="studio-preview">
           <span className="flex items-center gap-1.5">
             <Layout className="w-3.5 h-3.5 text-primary" />
             Vista previa en tiempo real
@@ -127,7 +272,7 @@ export default function ThemeCustomizer({
                 {businessLogo ? (
                   <img src={businessLogo} alt="Logo" className="w-full h-full object-cover" />
                 ) : (
-                  <span className="text-lg text-white">🏪</span>
+                  <Store className="h-5 w-5 text-white" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
@@ -157,7 +302,9 @@ export default function ThemeCustomizer({
               }}
             >
               <div className="flex items-center gap-2">
-                <span className="w-4 h-4 rounded-md bg-white flex items-center justify-center text-[9px] shadow-2xs">🔗</span>
+                <span className="flex h-4 w-4 items-center justify-center rounded-md bg-white text-primary-dark shadow-2xs">
+                  <Link2 className="h-2.5 w-2.5" />
+                </span>
                 <span>Mi Red Social</span>
               </div>
               <span className="text-white/70">→</span>
@@ -177,12 +324,21 @@ export default function ThemeCustomizer({
         </div>
       </div>
 
-      {/* Selector de pestañas */}
-      <div className="flex bg-cream p-1 rounded-xl border border-border-custom flex-wrap gap-1">
+      {/* Selector de pestañas.
+          En móvil usa una cuadrícula 2x2 para que las cuatro opciones queden
+          visibles y con un área táctil cómoda; desde tablet vuelve a una fila. */}
+      <div
+        role="tablist"
+        aria-label="Secciones de personalización"
+        className="grid grid-cols-2 gap-1 rounded-xl border border-border-custom bg-cream p-1 sm:flex sm:flex-wrap"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'templates'}
+          data-tour="tab-templates"
           onClick={() => setActiveTab('templates')}
-          className={`flex-1 min-w-[100px] py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+          className={`w-full sm:flex-1 sm:min-w-[100px] min-h-9 py-2 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
             activeTab === 'templates'
               ? 'bg-card text-primary-dark shadow-xs'
               : 'text-text-medium hover:text-text-dark'
@@ -193,11 +349,14 @@ export default function ThemeCustomizer({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'custom'}
+          data-tour="tab-colors"
           onClick={() => {
             setActiveTab('custom')
             handleUpdateCustom()
           }}
-          className={`flex-1 min-w-[100px] py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+          className={`w-full sm:flex-1 sm:min-w-[100px] min-h-9 py-2 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
             activeTab === 'custom'
               ? 'bg-card text-primary-dark shadow-xs'
               : 'text-text-medium hover:text-text-dark'
@@ -208,15 +367,33 @@ export default function ThemeCustomizer({
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'fonts'}
+          data-tour="tab-fonts"
           onClick={() => setActiveTab('fonts')}
-          className={`flex-1 min-w-[100px] py-1.5 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+          className={`w-full sm:flex-1 sm:min-w-[100px] min-h-9 py-2 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
             activeTab === 'fonts'
               ? 'bg-card text-primary-dark shadow-xs'
               : 'text-text-medium hover:text-text-dark'
           }`}
         >
           <Type className="w-3.5 h-3.5" />
-          <span>Tipografías (H1)</span>
+          <span>Tipografías</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'catalog'}
+          data-tour="tab-catalog"
+          onClick={() => setActiveTab('catalog')}
+          className={`w-full sm:flex-1 sm:min-w-[100px] min-h-9 py-2 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+            activeTab === 'catalog'
+              ? 'bg-card text-primary-dark shadow-xs'
+              : 'text-text-medium hover:text-text-dark'
+          }`}
+        >
+          <LayoutGrid className="w-3.5 h-3.5" />
+          <span>Catálogo</span>
         </button>
       </div>
 
@@ -312,7 +489,7 @@ export default function ThemeCustomizer({
                 <span className="text-[10px] text-text-medium block mb-1">
                   Color Superior
                 </span>
-                <div className="flex items-center gap-1.5 bg-card p-1.5 rounded-xl border border-border-custom">
+                <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border-custom bg-card p-1.5">
                   <input
                     type="color"
                     value={customBg1}
@@ -321,7 +498,7 @@ export default function ThemeCustomizer({
                       setCustomBg1(val)
                       handleUpdateCustom({ bg1: val })
                     }}
-                    className="w-7 h-7 rounded-lg border-none cursor-pointer bg-transparent"
+                    className="w-8 h-8 shrink-0 rounded-lg border-none cursor-pointer bg-transparent"
                   />
                   <input
                     type="text"
@@ -331,7 +508,7 @@ export default function ThemeCustomizer({
                       setCustomBg1(val)
                       handleUpdateCustom({ bg1: val })
                     }}
-                    className="text-xs font-mono uppercase bg-transparent text-text-dark outline-none w-16"
+                    className="min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-text-dark outline-none"
                   />
                 </div>
               </div>
@@ -340,7 +517,7 @@ export default function ThemeCustomizer({
                 <span className="text-[10px] text-text-medium block mb-1">
                   Color Inferior
                 </span>
-                <div className="flex items-center gap-1.5 bg-card p-1.5 rounded-xl border border-border-custom">
+                <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border-custom bg-card p-1.5">
                   <input
                     type="color"
                     value={customBg2}
@@ -349,7 +526,7 @@ export default function ThemeCustomizer({
                       setCustomBg2(val)
                       handleUpdateCustom({ bg2: val })
                     }}
-                    className="w-7 h-7 rounded-lg border-none cursor-pointer bg-transparent"
+                    className="w-8 h-8 shrink-0 rounded-lg border-none cursor-pointer bg-transparent"
                   />
                   <input
                     type="text"
@@ -359,7 +536,7 @@ export default function ThemeCustomizer({
                       setCustomBg2(val)
                       handleUpdateCustom({ bg2: val })
                     }}
-                    className="text-xs font-mono uppercase bg-transparent text-text-dark outline-none w-16"
+                    className="min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-text-dark outline-none"
                   />
                 </div>
               </div>
@@ -383,7 +560,7 @@ export default function ThemeCustomizer({
                 <span className="text-[10px] text-text-medium block mb-1">
                   Color 1
                 </span>
-                <div className="flex items-center gap-1.5 bg-card p-1.5 rounded-xl border border-border-custom">
+                <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border-custom bg-card p-1.5">
                   <input
                     type="color"
                     value={customNav1}
@@ -392,7 +569,7 @@ export default function ThemeCustomizer({
                       setCustomNav1(val)
                       handleUpdateCustom({ nav1: val })
                     }}
-                    className="w-7 h-7 rounded-lg border-none cursor-pointer bg-transparent"
+                    className="w-8 h-8 shrink-0 rounded-lg border-none cursor-pointer bg-transparent"
                   />
                   <input
                     type="text"
@@ -402,7 +579,7 @@ export default function ThemeCustomizer({
                       setCustomNav1(val)
                       handleUpdateCustom({ nav1: val })
                     }}
-                    className="text-xs font-mono uppercase bg-transparent text-text-dark outline-none w-16"
+                    className="min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-text-dark outline-none"
                   />
                 </div>
               </div>
@@ -411,7 +588,7 @@ export default function ThemeCustomizer({
                 <span className="text-[10px] text-text-medium block mb-1">
                   Color 2
                 </span>
-                <div className="flex items-center gap-1.5 bg-card p-1.5 rounded-xl border border-border-custom">
+                <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border-custom bg-card p-1.5">
                   <input
                     type="color"
                     value={customNav2}
@@ -420,7 +597,7 @@ export default function ThemeCustomizer({
                       setCustomNav2(val)
                       handleUpdateCustom({ nav2: val })
                     }}
-                    className="w-7 h-7 rounded-lg border-none cursor-pointer bg-transparent"
+                    className="w-8 h-8 shrink-0 rounded-lg border-none cursor-pointer bg-transparent"
                   />
                   <input
                     type="text"
@@ -430,7 +607,7 @@ export default function ThemeCustomizer({
                       setCustomNav2(val)
                       handleUpdateCustom({ nav2: val })
                     }}
-                    className="text-xs font-mono uppercase bg-transparent text-text-dark outline-none w-16"
+                    className="min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-text-dark outline-none"
                   />
                 </div>
               </div>
@@ -451,7 +628,7 @@ export default function ThemeCustomizer({
                 <span className="text-[10px] text-text-medium block mb-1">
                   Fondo de Tarjetas
                 </span>
-                <div className="flex items-center gap-1.5 bg-card p-1.5 rounded-xl border border-border-custom">
+                <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border-custom bg-card p-1.5">
                   <input
                     type="color"
                     value={customCardBg}
@@ -460,7 +637,7 @@ export default function ThemeCustomizer({
                       setCustomCardBg(val)
                       handleUpdateCustom({ cardBg: val })
                     }}
-                    className="w-7 h-7 rounded-lg border-none cursor-pointer bg-transparent"
+                    className="w-8 h-8 shrink-0 rounded-lg border-none cursor-pointer bg-transparent"
                   />
                   <input
                     type="text"
@@ -470,7 +647,7 @@ export default function ThemeCustomizer({
                       setCustomCardBg(val)
                       handleUpdateCustom({ cardBg: val })
                     }}
-                    className="text-xs font-mono uppercase bg-transparent text-text-dark outline-none w-16"
+                    className="min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-text-dark outline-none"
                   />
                 </div>
               </div>
@@ -479,7 +656,7 @@ export default function ThemeCustomizer({
                 <span className="text-[10px] text-text-medium block mb-1">
                   Color de Acento / Botones
                 </span>
-                <div className="flex items-center gap-1.5 bg-card p-1.5 rounded-xl border border-border-custom">
+                <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border-custom bg-card p-1.5">
                   <input
                     type="color"
                     value={customAccent}
@@ -488,7 +665,7 @@ export default function ThemeCustomizer({
                       setCustomAccent(val)
                       handleUpdateCustom({ accent: val })
                     }}
-                    className="w-7 h-7 rounded-lg border-none cursor-pointer bg-transparent"
+                    className="w-8 h-8 shrink-0 rounded-lg border-none cursor-pointer bg-transparent"
                   />
                   <input
                     type="text"
@@ -498,14 +675,14 @@ export default function ThemeCustomizer({
                       setCustomAccent(val)
                       handleUpdateCustom({ accent: val })
                     }}
-                    className="text-xs font-mono uppercase bg-transparent text-text-dark outline-none w-16"
+                    className="min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-text-dark outline-none"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between p-2 rounded-xl bg-card border border-border-custom mt-2">
-              <span className="text-xs text-text-dark font-medium">
+            <div className="mt-2 flex flex-col gap-2 rounded-xl border border-border-custom bg-card p-2 sm:flex-row sm:items-center sm:justify-between">
+              <span className="text-xs font-medium text-text-dark">
                 Modo de contraste de tarjeta:
               </span>
               <button
@@ -515,13 +692,20 @@ export default function ThemeCustomizer({
                   setCustomIsDark(newIsDark)
                   handleUpdateCustom({ isDark: newIsDark })
                 }}
-                className={`py-1 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-all cursor-pointer sm:w-auto ${
                   customIsDark
                     ? 'bg-slate-900 text-white'
-                    : 'bg-cream text-text-dark border border-border-custom'
+                    : 'border border-border-custom bg-cream text-text-dark'
                 }`}
               >
-                {customIsDark ? '🌙 Texto Claro (Dark)' : '☀️ Texto Oscuro (Light)'}
+                {customIsDark ? (
+                  <Moon className="h-3.5 w-3.5" />
+                ) : (
+                  <Sun className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {customIsDark ? 'Texto Claro (Dark)' : 'Texto Oscuro (Light)'}
+                </span>
               </button>
             </div>
           </div>
@@ -539,6 +723,155 @@ export default function ThemeCustomizer({
             onChange={handleFontChange}
             sampleText={businessName || 'Cookies & Delicias'}
           />
+        </div>
+      )}
+
+      {/* ========================================================
+          PESTAÑA 4: ESTILO DE PRESENTACIÓN DEL CATÁLOGO
+      ======================================================== */}
+      {activeTab === 'catalog' && (
+        <div className="p-4 bg-cream rounded-2xl border border-border-custom space-y-3 animate-slide-up">
+          <div>
+            <p className="text-xs font-bold text-text-dark flex items-center gap-1.5">
+              <LayoutGrid className="w-3.5 h-3.5 text-primary" />
+              Cómo se muestran tus productos
+            </p>
+            <p className="text-[11px] text-text-light mt-0.5">
+              Este será el estilo predeterminado de tu catálogo. Tus clientes
+              también podrán cambiarlo mientras lo exploran.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {CATALOG_LAYOUTS.map((layout) => {
+              const isSelected = selectedCatalogLayout === layout.id
+
+              return (
+                <button
+                  key={layout.id}
+                  type="button"
+                  onClick={() => handleSelectCatalogLayout(layout.id)}
+                  className={`relative p-2 rounded-2xl border text-left transition-all duration-200 cursor-pointer flex flex-col gap-2 ${
+                    isSelected
+                      ? 'border-primary ring-2 ring-primary/40 bg-card shadow-sm scale-[1.02]'
+                      : 'border-border-custom bg-card hover:border-primary/50 hover:shadow-xs'
+                  }`}
+                >
+                  <div
+                    className="w-full rounded-xl overflow-hidden border border-black/5 p-1.5"
+                    style={{
+                      background: currentTheme.background,
+                    }}
+                  >
+                    <CatalogLayoutPreview
+                      layoutId={layout.id}
+                      theme={currentTheme}
+                      cornerStyle={selectedCornerStyle}
+                    />
+                  </div>
+
+                  <div>
+                    <span className="text-[11px] font-bold text-text-dark block">
+                      {layout.name}
+                    </span>
+                    <span className="text-[9px] text-text-light leading-snug block">
+                      {layout.description}
+                    </span>
+                  </div>
+
+                  {isSelected && (
+                    <div className="absolute top-2 right-2 bg-white text-primary-dark rounded-full p-0.5 shadow-md">
+                      <Check className="w-3 h-3" />
+                    </div>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="pt-3 border-t border-border-custom space-y-2">
+            <div>
+              <p className="text-xs font-bold text-text-dark flex items-center gap-1.5">
+                <Square className="w-3.5 h-3.5 text-primary" />
+                Estilo de bordes
+              </p>
+              <p className="text-[11px] text-text-light mt-0.5">
+                Elige si las tarjetas, botones y controles del catálogo se ven
+                totalmente rectos o con esquinas suaves.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              {CORNER_STYLES.map((style) => {
+                const isSelected = selectedCornerStyle === style.id
+                const isRounded = style.id === 'rounded'
+
+                return (
+                  <button
+                    key={style.id}
+                    type="button"
+                    onClick={() => handleSelectCornerStyle(style.id)}
+                    className={`relative p-2 rounded-2xl border text-left transition-all duration-200 cursor-pointer flex flex-col gap-2 ${
+                      isSelected
+                        ? 'border-primary ring-2 ring-primary/40 bg-card shadow-sm scale-[1.02]'
+                        : 'border-border-custom bg-card hover:border-primary/50 hover:shadow-xs'
+                    }`}
+                  >
+                    <div
+                      className="flex h-16 w-full items-center justify-center overflow-hidden border border-black/5 p-2"
+                      style={{ background: currentTheme.background }}
+                    >
+                      <div
+                        className="w-full max-w-[96px] overflow-hidden border p-1.5"
+                        style={{
+                          backgroundColor: currentTheme.cardBg,
+                          borderColor: currentTheme.borderColor || '#e8ddd0',
+                          borderRadius: isRounded ? 10 : 0,
+                        }}
+                      >
+                        <div
+                          className="h-4 w-full"
+                          style={{
+                            background: currentTheme.navbar,
+                            borderRadius: isRounded ? 5 : 0,
+                          }}
+                        />
+                        <div
+                          className="mt-1.5 h-1.5 w-3/4"
+                          style={{
+                            backgroundColor: `${currentTheme.textColor || '#3b2418'}33`,
+                            borderRadius: isRounded ? 999 : 0,
+                          }}
+                        />
+                        <div
+                          className="mt-1 h-1 w-1/2"
+                          style={{
+                            backgroundColor: `${currentTheme.textColor || '#3b2418'}22`,
+                            borderRadius: isRounded ? 999 : 0,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="text-[11px] font-bold text-text-dark block">
+                        {style.name}
+                      </span>
+                      <span className="text-[9px] text-text-light leading-snug block">
+                        {style.description}
+                      </span>
+                    </div>
+
+                    {isSelected && (
+                      <div className="absolute top-2 right-2 bg-white text-primary-dark rounded-full p-0.5 shadow-md">
+                        <Check className="w-3 h-3" />
+                      </div>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         </div>
       )}
     </div>

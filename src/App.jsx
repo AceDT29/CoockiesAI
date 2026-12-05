@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import Header from './components/Header'
+import GuestOnlyRoute from './components/GuestOnlyRoute'
 import WelcomePage from './pages/WelcomePage'
 import HomePage from './pages/HomePage'
 import CatalogPage from './pages/CatalogPage'
@@ -19,8 +20,22 @@ function App() {
           <Route path="/feed" element={<HomePage />} />
           <Route path="/demo" element={<HomePage />} />
           <Route path="/catalogo" element={<CatalogPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route
+            path="/login"
+            element={
+              <GuestOnlyRoute>
+                <LoginPage />
+              </GuestOnlyRoute>
+            }
+          />
+          <Route
+            path="/register"
+            element={
+              <GuestOnlyRoute>
+                <RegisterPage />
+              </GuestOnlyRoute>
+            }
+          />
           <Route path="/pendiente" element={<AccountStatusPage />} />
           <Route path="/admin" element={<AdminPage />} />
           {/* Rutas dinámicas para cada negocio registrado */}

@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { getAuthLandingPath } from '../utils/authRedirect'
 import AuthBackground from '../components/AuthBackground'
 import {
   AlertCircle,
+  Eye,
+  EyeOff,
   Loader2,
   Lock,
   LogIn,
@@ -11,27 +14,20 @@ import {
   Store,
 } from 'lucide-react'
 
-function getLandingPath(user, business, status) {
-  if (status === 'active' || status === 'trial') {
-    return business?.slug || user?.slug ? `/${business?.slug || user?.slug}` : '/admin'
-  }
-
-  return '/pendiente'
-}
-
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const { login, user, business, accountStatus, initializing } = useAuth()
+  const { login, authError, clearAuthError } = useAuth()
   const navigate = useNavigate()
+  const visibleError = error || authError
 
-  // Si ya tiene sesión activa, llevarlo a donde corresponde.
-  useEffect(() => {
-    if (initializing || !user) return
-    navigate(getLandingPath(user, business, accountStatus), { replace: true })
-  }, [initializing, user, business, accountStatus, navigate])
+  const handleFormChange = () => {
+    setError('')
+    clearAuthError()
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -47,16 +43,19 @@ export default function LoginPage() {
     setIsSubmitting(false)
 
     if (!result.success) {
-      setError(result.error || 'Credenciales incorrectas')
+      setError(result.error || 'No pudimos iniciar sesión. Inténtalo de nuevo.')
       return
     }
 
-    navigate(getLandingPath(result.user, result.business, result.status))
+    navigate(
+      getAuthLandingPath(result.user, result.business, result.status),
+      { replace: true }
+    )
   }
 
   return (
     <AuthBackground contentClassName="items-center justify-center p-5">
-      <div className="bg-card/90 backdrop-blur-md rounded-3xl shadow-[0_20px_60px_rgba(45,32,19,0.28)] border border-white/60 p-8 sm:p-10 max-w-[420px] w-full text-center transition-all duration-300">
+      <div className="bg-card/90 backdrop-blur-md rounded-3xl shadow-[0_20px_60px_rgba(45,32,19,0.28)] border border-white/60 p-6 sm:p-10 max-w-[420px] w-full text-center transition-all duration-300">
         <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-light/40 to-primary/30 flex items-center justify-center mx-auto mb-4 shadow-sm border border-border-custom">
           <Store className="w-8 h-8 text-primary-dark" />
         </div>
@@ -68,14 +67,22 @@ export default function LoginPage() {
           Gestiona el catálogo y los pedidos de tu negocio
         </p>
 
-        {error && (
-          <div className="bg-red-50 text-red-600 border border-red-200 py-2.5 px-3.5 rounded-xl text-xs mb-4 flex items-center gap-2 text-left">
+        {visibleError && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="bg-red-50 text-red-600 border border-red-200 py-2.5 px-3.5 rounded-xl text-xs mb-4 flex items-center gap-2 text-left"
+          >
             <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
+            <span>{visibleError}</span>
           </div>
         )}
 
-        <form className="flex flex-col gap-4 text-left" onSubmit={handleSubmit}>
+        <form
+          className="flex flex-col gap-4 text-left"
+          onSubmit={handleSubmit}
+          onChange={handleFormChange}
+        >
           <div>
             <label className="block text-xs font-semibold text-text-medium mb-1.5">
               Correo Electrónico
@@ -91,6 +98,10 @@ export default function LoginPage() {
                   setEmail(e.target.value)
                   setError('')
                 }}
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 autoFocus
               />
               <Mail className="w-4 h-4 text-text-light absolute left-3.5 top-3" />
@@ -103,17 +114,31 @@ export default function LoginPage() {
             </label>
             <div className="relative">
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 required
-                className="w-full py-2.5 pl-10 pr-3.5 border-[1.5px] border-border-custom rounded-xl bg-cream text-text-dark text-sm outline-none transition-all duration-300 focus:border-primary focus:shadow-[0_0_0_3px_rgba(212,163,115,0.15)]"
+                className="w-full py-2.5 pl-10 pr-11 border-[1.5px] border-border-custom rounded-xl bg-cream text-text-dark text-sm outline-none transition-all duration-300 focus:border-primary focus:shadow-[0_0_0_3px_rgba(212,163,115,0.15)]"
                 placeholder="Tu contraseña"
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value)
                   setError('')
                 }}
+                autoComplete="current-password"
               />
               <Lock className="w-4 h-4 text-text-light absolute left-3.5 top-3" />
+              <button
+                type="button"
+                onClick={() => setShowPassword((current) => !current)}
+                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-pressed={showPassword}
+                className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-text-light transition-colors hover:bg-cream hover:text-text-dark cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" />
+                ) : (
+                  <Eye className="w-4 h-4" />
+                )}
+              </button>
             </div>
           </div>
 

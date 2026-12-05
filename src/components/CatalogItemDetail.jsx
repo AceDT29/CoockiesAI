@@ -16,6 +16,11 @@ import {
   isLocalUrl,
   toAbsoluteUrl,
 } from '../utils/whatsapp'
+import {
+  DEFAULT_CORNER_STYLE,
+  getCornerStyleVars,
+  normalizeCornerStyle,
+} from '../constants/cornerStyles'
 
 export default function CatalogItemDetail({
   item,
@@ -25,8 +30,12 @@ export default function CatalogItemDetail({
   theme,
   onBack,
   isOwner = false,
+  cornerStyle = DEFAULT_CORNER_STYLE,
 }) {
   const [copied, setCopied] = useState(false)
+  const activeCornerStyle = normalizeCornerStyle(cornerStyle)
+  const cornerStyleVars = getCornerStyleVars(activeCornerStyle)
+  const catalogCornerClass = `catalog-corners-${activeCornerStyle}`
 
   const itemPath = getCatalogItemPath(businessSlug, item.id)
   const itemLink = toAbsoluteUrl(itemPath)
@@ -73,15 +82,15 @@ export default function CatalogItemDetail({
 
   return (
     <div
-      className="flex-1 w-full min-h-[calc(100vh-65px)] px-4 pt-6 pb-16 transition-all duration-300"
-      style={{ background: theme.background }}
+      className={`flex-1 w-full min-h-[calc(100vh-65px)] px-4 pt-6 pb-16 transition-all duration-300 ${catalogCornerClass}`}
+      style={{ background: theme.background, ...cornerStyleVars }}
     >
       <div className="max-w-[900px] mx-auto">
         <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold border px-4 py-2 rounded-xl transition-all duration-300 hover:opacity-90 shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold border px-4 py-2 rounded-[var(--catalog-control-radius)] transition-all duration-300 hover:opacity-90 shadow-xs cursor-pointer"
             style={{
               backgroundColor: theme.cardBg,
               borderColor: theme.borderColor,
@@ -95,7 +104,7 @@ export default function CatalogItemDetail({
           {isOwner && (
             <Link
               to="/admin"
-              className="text-xs font-semibold px-3 py-2 rounded-xl border transition-all hover:opacity-90"
+              className="text-xs font-semibold px-3 py-2 rounded-[var(--catalog-control-radius)] border transition-all hover:opacity-90"
               style={{
                 backgroundColor: theme.cardBg,
                 borderColor: theme.borderColor,
@@ -108,7 +117,7 @@ export default function CatalogItemDetail({
         </div>
 
         <article
-          className="rounded-3xl border overflow-hidden shadow-xl"
+          className="rounded-[var(--catalog-card-radius)] border overflow-hidden shadow-xl"
           style={{
             backgroundColor: theme.cardBg,
             borderColor: theme.borderColor,
@@ -133,7 +142,7 @@ export default function CatalogItemDetail({
 
             <div className="p-6 sm:p-8 flex flex-col">
               <span
-                className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full text-[11px] font-bold border mb-3"
+                className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-[var(--catalog-pill-radius)] text-[11px] font-bold border mb-3"
                 style={{
                   backgroundColor: `${theme.accent}20`,
                   borderColor: `${theme.accent}40`,
@@ -187,7 +196,7 @@ export default function CatalogItemDetail({
                       Enlace único de este producto
                     </label>
                     <div
-                      className="flex items-center gap-2 rounded-xl border px-3 py-2"
+                      className="flex items-center gap-2 rounded-[var(--catalog-control-radius)] border px-3 py-2"
                       style={{
                         backgroundColor: `${theme.accent}0a`,
                         borderColor: theme.borderColor,
@@ -207,7 +216,7 @@ export default function CatalogItemDetail({
                       <button
                         type="button"
                         onClick={handleCopy}
-                        className="shrink-0 inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-lg transition-all hover:opacity-90 cursor-pointer"
+                        className="shrink-0 inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-[var(--catalog-control-radius)] transition-all hover:opacity-90 cursor-pointer"
                         style={{
                           backgroundColor: theme.accent,
                           color: '#ffffff',
@@ -241,7 +250,7 @@ export default function CatalogItemDetail({
                     href={whatsappUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="w-full py-3.5 bg-whatsapp text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:bg-whatsapp-hover hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(37,211,102,0.3)] shadow-xs"
+                    className="w-full py-3.5 bg-whatsapp text-white rounded-[var(--catalog-control-radius)] text-sm font-bold flex items-center justify-center gap-2 transition-all duration-300 hover:bg-whatsapp-hover hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(37,211,102,0.3)] shadow-xs"
                   >
                     <MessageCircle className="w-5 h-5" />
                     <span>Pedir por WhatsApp</span>
@@ -250,7 +259,7 @@ export default function CatalogItemDetail({
                   <button
                     type="button"
                     disabled
-                    className="w-full py-3.5 bg-whatsapp text-white rounded-xl text-sm font-bold flex items-center justify-center gap-2 shadow-xs opacity-50 cursor-not-allowed"
+                    className="w-full py-3.5 bg-whatsapp text-white rounded-[var(--catalog-control-radius)] text-sm font-bold flex items-center justify-center gap-2 shadow-xs opacity-50 cursor-not-allowed"
                   >
                     <MessageCircle className="w-5 h-5" />
                     <span>WhatsApp no disponible</span>
@@ -261,7 +270,7 @@ export default function CatalogItemDetail({
                   <button
                     type="button"
                     onClick={handleShare}
-                    className="w-full py-2.5 rounded-xl text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-90 cursor-pointer"
+                    className="w-full py-2.5 rounded-[var(--catalog-control-radius)] text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition-all hover:opacity-90 cursor-pointer"
                     style={{
                       borderColor: theme.borderColor,
                       color: theme.textColor,

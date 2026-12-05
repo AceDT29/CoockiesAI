@@ -2,7 +2,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBusinessView } from '../hooks/useBusinessView'
 import { BUSINESS_STATUS_LABELS } from '../constants/authStatus'
-import { DEFAULT_THEME } from '../constants/themeTemplates'
+import { normalizeTheme } from '../constants/themeTemplates'
 import {
   Clock3,
   LogIn,
@@ -42,10 +42,8 @@ export default function Header() {
     isSpecialPath ? null : currentSlug
   )
 
-  const navbarGradient =
-    activeBusiness?.theme?.navbar ||
-    activeBusiness?.gradient ||
-    DEFAULT_THEME.navbar
+  const activeTheme = normalizeTheme(activeBusiness)
+  const navbarGradient = activeTheme.navbar
 
   const homePath = business?.slug
     ? isPendingApproval
@@ -68,7 +66,10 @@ export default function Header() {
     >
       {/* Logo */}
       <div className="min-w-0 px-1 md:px-2">
-        <div className="font-pacifico truncate text-base min-[360px]:text-lg sm:text-[26px] text-white drop-shadow-[2px_2px_4px_rgba(0,0,0,0.2)] flex items-center gap-1">
+        <div
+          className="truncate text-base min-[360px]:text-lg sm:text-[26px] text-white drop-shadow-[2px_2px_4px_rgba(0,0,0,0.2)] flex items-center gap-1"
+          style={{ fontFamily: activeTheme.fontHeading }}
+        >
           <NavLink to={homePath} className="min-w-0 truncate">
             {business?.name || user?.displayName || 'CocoteroAI'}
             <span className="not-italic text-xl sm:text-2xl"></span>

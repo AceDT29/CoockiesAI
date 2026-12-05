@@ -45,16 +45,23 @@ export default function FontPicker({
         </div>
       </div>
 
-      {/* Selector de categorías */}
-      <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+      {/* Selector de categorías.
+          En móvil se envuelven para que ninguna quede oculta; en tablet y
+          escritorio se mantiene una fila desplazable. */}
+      <div
+        role="group"
+        aria-label="Filtrar fuentes por categoría"
+        className="flex flex-wrap gap-1.5 sm:flex-nowrap sm:overflow-x-auto sm:pb-1"
+      >
         {FONT_CATEGORIES.map((cat) => {
           const isSelected = activeCategory === cat.id
           return (
             <button
               key={cat.id}
               type="button"
+              aria-pressed={isSelected}
               onClick={() => setActiveCategory(cat.id)}
-              className={`py-1.5 px-3 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              className={`min-h-9 py-2 px-3 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                 isSelected
                   ? 'bg-primary text-white shadow-xs'
                   : 'bg-card text-text-medium border border-border-custom hover:bg-cream'
@@ -66,8 +73,18 @@ export default function FontPicker({
         })}
       </div>
 
-      {/* Cuadrícula de fuentes disponibles (24 fuentes) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+      <div className="flex items-center justify-between gap-2 text-[11px] text-text-light">
+        <span>
+          {filteredFonts.length}{' '}
+          {filteredFonts.length === 1 ? 'fuente disponible' : 'fuentes disponibles'}
+        </span>
+        <span className="sm:hidden">Toca una para aplicarla</span>
+      </div>
+
+      {/* Cuadrícula de fuentes disponibles (24 fuentes).
+          En móvil fluye con la página (sin scroll anidado que atrape el gesto);
+          desde tablet la lista se limita en alto y conserva su propio scroll. */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 sm:max-h-[380px] sm:overflow-y-auto sm:overscroll-contain sm:pr-1 md:grid-cols-3">
         {filteredFonts.map((font) => {
           const isSelected =
             selectedFontId === font.id || selectedFontFamily === font.fontFamily
@@ -76,6 +93,8 @@ export default function FontPicker({
             <button
               key={font.id}
               type="button"
+              aria-pressed={isSelected}
+              aria-label={`Usar la tipografía ${font.name}`}
               onClick={() => handleSelectFont(font)}
               className={`p-3 rounded-2xl border text-left transition-all duration-200 cursor-pointer flex flex-col justify-between gap-1.5 relative ${
                 isSelected

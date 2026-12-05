@@ -45,6 +45,12 @@ import {
 
 ## Notas
 
+- Las subidas de imagen (`uploadLogo`, `uploadServicePhoto`, `uploadMedia`)
+  convierten JPG/PNG/AVIF a WebP y redimensionan antes de enviar, usando
+  `src/utils/imageConversion.js` (`browser-image-compression` cargado de forma
+  diferida). Si la conversión falla o no reduce el peso, se sube el original.
+  El catálogo usa un preset de alta calidad: hasta 2560 px, calidad 0.94 y
+  4 MB máximo.
 - `http` renueva el access token automáticamente ante un `401` (una sola
   renovación en vuelo) y reintenta la petición una vez.
 - Si el servidor rechaza el refresh (400/401/403), limpia la sesión y emite

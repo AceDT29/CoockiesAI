@@ -5,6 +5,8 @@ import { useBusinessView } from '../hooks/useBusinessView'
 import { getBusinessItems } from '../services/adapters'
 import { normalizeTheme } from '../constants/themeTemplates'
 import { SocialIcon } from '../constants/socialIcons'
+import { toAbsoluteUrl } from '../utils/whatsapp'
+import { shareOrCopy } from '../utils/share'
 import ProfileCard from '../components/ProfileCard'
 import SocialLinks from '../components/SocialLinks'
 import {
@@ -16,6 +18,7 @@ import {
   ArrowRight,
   Loader2,
   RefreshCw,
+  Share2,
 } from 'lucide-react'
 
 const SOCIAL_OPTIONS = [
@@ -153,6 +156,33 @@ export default function HomePage() {
     navigate(`${catalogUrl}?add=true`)
   }
 
+  const sharePath = tenantSlug
+    ? `/${tenantSlug}`
+    : targetBusiness?.slug
+      ? `/${targetBusiness.slug}`
+      : ''
+  const shareUrl = sharePath ? toAbsoluteUrl(sharePath) : ''
+
+  const handleShareBusiness = async () => {
+    if (!shareUrl) {
+      showNotification('⚠️ Este negocio aún no tiene un enlace público')
+      return
+    }
+
+    const title = targetBusiness?.name || 'CocoteroAI'
+    const result = await shareOrCopy({
+      title,
+      text: `Mira ${title}`,
+      url: shareUrl,
+    })
+
+    if (result === 'copied') {
+      showNotification('✅ Enlace copiado al portapapeles')
+    } else if (result === 'prompted') {
+      showNotification('Enlace listo para copiar')
+    }
+  }
+
   const activeSocialLinks = (targetBusiness?.socialLinks || []).filter(
     (l) => l.url && l.url.trim() !== ''
   )
@@ -211,6 +241,24 @@ export default function HomePage() {
       >
         {/* Banner y cabecera de la tarjeta con estilo temático */}
         <ProfileCard business={targetBusiness} />
+
+        {/* Compartir el enlace público del negocio */}
+        <div className="px-6 pt-3 flex justify-center">
+          <button
+            type="button"
+            onClick={handleShareBusiness}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all hover:opacity-90 cursor-pointer"
+            style={{
+              backgroundColor: `${theme.accent}12`,
+              borderColor: `${theme.accent}40`,
+              color: theme.isDark ? '#ffffff' : theme.textColor,
+            }}
+            title="Compartir el enlace público de este negocio"
+          >
+            <Share2 className="w-3.5 h-3.5" style={{ color: theme.accent }} />
+            <span>Compartir enlace</span>
+          </button>
+        </div>
 
         {/* ========================================================
             SECCIÓN DE REDES SOCIALES

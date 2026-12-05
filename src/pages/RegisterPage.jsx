@@ -3,6 +3,8 @@ import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import AuthBackground from '../components/AuthBackground'
 import ThemeCustomizer from '../components/ThemeCustomizer'
+import CustomizationTour from '../components/CustomizationTour'
+import { useCustomizationTour } from '../hooks/useCustomizationTour'
 import { DEFAULT_THEME } from '../constants/themeTemplates'
 import {
   Store,
@@ -15,6 +17,8 @@ import {
   Sparkles,
   ArrowRight,
   AlertCircle,
+  Eye,
+  EyeOff,
 } from 'lucide-react'
 
 const CATEGORIES = [
@@ -31,7 +35,7 @@ const CATEGORIES = [
 
 export default function RegisterPage() {
   const navigate = useNavigate()
-  const { registerBusiness } = useAuth()
+  const { registerBusiness, authError, clearAuthError } = useAuth()
 
   // Form states
   const [formData, setFormData] = useState({
@@ -53,6 +57,24 @@ export default function RegisterPage() {
   const [logoFile, setLogoFile] = useState(null)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const visibleError = error || authError
+
+  const handleFormChange = (event) => {
+    // Los errores de validación de imagen se muestran al elegir archivo; no
+    // los borramos con el mismo cambio que los provoca.
+    if (event?.target?.type === 'file') return
+    setError('')
+    clearAuthError()
+  }
+
+  // Tutorial de personalización: se abre solo la primera vez que el usuario
+  // llega a la sección de diseño durante el registro.
+  const tour = useCustomizationTour({
+    autoStart: true,
+    autoStartSelector: '[data-tour="studio"]',
+  })
 
   // Auto-generate slug from business name
   const handleNameChange = (e) => {
@@ -150,7 +172,9 @@ export default function RegisterPage() {
     })
 
     if (!result.success) {
-      setError(result.error)
+      setError(
+        result.error || 'No pudimos crear tu cuenta. Inténtalo de nuevo.'
+      )
       setIsSubmitting(false)
       return
     }
@@ -176,14 +200,22 @@ export default function RegisterPage() {
         </div>
 
         {/* Mensaje de error general */}
-        {error && (
-          <div className="mx-6 sm:mx-8 mt-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm flex items-start gap-2.5">
+        {visibleError && (
+          <div
+            role="alert"
+            aria-live="assertive"
+            className="mx-6 sm:mx-8 mt-6 p-4 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm flex items-start gap-2.5"
+          >
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-            <span>{error}</span>
+            <span>{visibleError}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-6">
+        <form
+          onSubmit={handleSubmit}
+          onChange={handleFormChange}
+          className="p-6 sm:p-8 space-y-6"
+        >
           {/* SECCIÓN 1: IDENTIDAD DEL NEGOCIO */}
           <div className="space-y-4">
             <div className="flex items-center gap-2 pb-2 border-b border-border-custom">
@@ -231,7 +263,7 @@ export default function RegisterPage() {
                       slug: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '-'),
                     }))
                   }}
-                  className="flex-1 py-2.5 px-3 bg-transparent text-text-dark text-sm outline-none font-mono"
+                  autoCapitalize="none" autoCorrect="off" spellCheck={false} className="flex-1 py-2.5 px-3 bg-transparent text-text-dark text-sm outline-none font-mono"
                 />
               </div>
               <p className="text-[11px] text-text-light mt-1">
@@ -276,6 +308,8 @@ export default function RegisterPage() {
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, whatsapp: e.target.value }))
                     }
+                    inputMode="tel"
+                    autoComplete="tel"
                     className="w-full py-2.5 pl-10 pr-3.5 border-[1.5px] border-border-custom rounded-xl bg-cream text-text-dark text-sm outline-none transition-all focus:border-primary focus:shadow-[0_0_0_3px_rgba(212,163,115,0.15)]"
                   />
                   <Phone className="w-4 h-4 text-text-light absolute left-3.5 top-3" />
@@ -327,7 +361,7 @@ export default function RegisterPage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-2xl">🏪</span>
+                    <Store className="w-7 h-7 text-primary" />
                   )}
                 </div>
 
@@ -363,9 +397,22 @@ export default function RegisterPage() {
 
             {/* Personalizador de Tema completo: Fondo, Navbar y Elementos con Plantillas */}
             <div>
-              <label className="block text-xs font-semibold text-text-medium mb-1.5">
-                Paleta de Colores & Diseño del Negocio
-              </label>
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 mb-1.5"
+                data-tour="studio"
+              >
+                <label className="block text-xs font-semibold text-text-medium">
+                  Paleta de Colores & Diseño del Negocio
+                </label>
+                <button
+                  type="button"
+                  onClick={tour.start}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1.5 text-[11px] font-semibold text-primary-dark transition-all hover:bg-primary/20 cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Tutorial</span>
+                </button>
+              </div>
               <ThemeCustomizer
                 value={formData.theme}
                 onChange={(theme) => {
@@ -405,6 +452,10 @@ export default function RegisterPage() {
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, email: e.target.value }))
                   }
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   className="w-full py-2.5 pl-10 pr-3.5 border-[1.5px] border-border-custom rounded-xl bg-cream text-text-dark text-sm outline-none transition-all focus:border-primary focus:shadow-[0_0_0_3px_rgba(212,163,115,0.15)]"
                 />
                 <Mail className="w-4 h-4 text-text-light absolute left-3.5 top-3" />
@@ -419,16 +470,30 @@ export default function RegisterPage() {
                 </label>
                 <div className="relative">
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
                     placeholder="Mínimo 6 caracteres"
                     value={formData.password}
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, password: e.target.value }))
                     }
-                    className="w-full py-2.5 pl-10 pr-3.5 border-[1.5px] border-border-custom rounded-xl bg-cream text-text-dark text-sm outline-none transition-all focus:border-primary focus:shadow-[0_0_0_3px_rgba(212,163,115,0.15)]"
+                    autoComplete="new-password"
+                    className="w-full py-2.5 pl-10 pr-11 border-[1.5px] border-border-custom rounded-xl bg-cream text-text-dark text-sm outline-none transition-all focus:border-primary focus:shadow-[0_0_0_3px_rgba(212,163,115,0.15)]"
                   />
                   <Lock className="w-4 h-4 text-text-light absolute left-3.5 top-3" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((current) => !current)}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    aria-pressed={showPassword}
+                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-text-light transition-colors hover:bg-cream hover:text-text-dark cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               </div>
 
@@ -438,7 +503,7 @@ export default function RegisterPage() {
                 </label>
                 <div className="relative">
                   <input
-                    type="password"
+                    type={showConfirmPassword ? 'text' : 'password'}
                     required
                     placeholder="Repite la contraseña"
                     value={formData.confirmPassword}
@@ -448,9 +513,27 @@ export default function RegisterPage() {
                         confirmPassword: e.target.value,
                       }))
                     }
-                    className="w-full py-2.5 pl-10 pr-3.5 border-[1.5px] border-border-custom rounded-xl bg-cream text-text-dark text-sm outline-none transition-all focus:border-primary focus:shadow-[0_0_0_3px_rgba(212,163,115,0.15)]"
+                    autoComplete="new-password"
+                    className="w-full py-2.5 pl-10 pr-11 border-[1.5px] border-border-custom rounded-xl bg-cream text-text-dark text-sm outline-none transition-all focus:border-primary focus:shadow-[0_0_0_3px_rgba(212,163,115,0.15)]"
                   />
                   <Lock className="w-4 h-4 text-text-light absolute left-3.5 top-3" />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((current) => !current)}
+                    aria-label={
+                      showConfirmPassword
+                        ? 'Ocultar confirmación de contraseña'
+                        : 'Mostrar confirmación de contraseña'
+                    }
+                    aria-pressed={showConfirmPassword}
+                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-text-light transition-colors hover:bg-cream hover:text-text-dark cursor-pointer"
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
                 </div>
               </div>
             </div>
@@ -461,6 +544,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={isSubmitting}
+              data-tour="save"
               className="w-full py-3.5 px-6 rounded-2xl font-semibold text-white bg-gradient-to-r from-primary to-primary-dark shadow-[0_4px_16px_rgba(180,150,100,0.25)] hover:shadow-[0_8px_24px_rgba(180,150,100,0.35)] hover:-translate-y-0.5 transition-all duration-300 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
             >
               <span>{isSubmitting ? 'Registrando...' : 'Completar Registro'}</span>
@@ -482,6 +566,14 @@ export default function RegisterPage() {
           </div>
         </form>
       </div>
+
+      {tour.open && (
+        <CustomizationTour
+          open={tour.open}
+          onClose={tour.close}
+          context="register"
+        />
+      )}
     </AuthBackground>
   )
 }

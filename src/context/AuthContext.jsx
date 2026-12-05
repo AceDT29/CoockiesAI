@@ -8,10 +8,8 @@ import {
   useState,
 } from 'react'
 import { THEME_TEMPLATES, normalizeTheme } from '../constants/themeTemplates'
-import {
-  BUSINESS_STATUS_LABELS,
-  getFriendlyErrorMessage,
-} from '../constants/authStatus'
+import { BUSINESS_STATUS_LABELS } from '../constants/authStatus'
+import { getAuthErrorMessage } from '../utils/authErrors'
 import { authService } from '../services/authService'
 import { businessService } from '../services/businessService'
 import { publicService } from '../services/publicService'
@@ -85,6 +83,8 @@ export function AuthProvider({ children }) {
 
   const hydratedRef = useRef(false)
 
+  const clearAuthError = useCallback(() => setAuthError(null), [])
+
   const clearSessionState = useCallback(() => {
     setUser(null)
     setBusiness(null)
@@ -136,7 +136,7 @@ export function AuthProvider({ children }) {
         clearSessionState()
         tokenStore.clear()
       }
-      setAuthError(getFriendlyErrorMessage(error))
+      setAuthError(getAuthErrorMessage(error))
       return null
     } finally {
       setInitializing(false)
@@ -211,7 +211,7 @@ export function AuthProvider({ children }) {
           status: session.user.status,
         }
       } catch (error) {
-        const message = getFriendlyErrorMessage(error)
+        const message = getAuthErrorMessage(error)
         setAuthError(message)
         return { success: false, error: message }
       }
@@ -298,7 +298,7 @@ export function AuthProvider({ children }) {
           status: session.user.status,
         }
       } catch (error) {
-        const message = getFriendlyErrorMessage(error)
+        const message = getAuthErrorMessage(error)
         setAuthError(message)
         return { success: false, error: message }
       }
@@ -764,7 +764,7 @@ export function AuthProvider({ children }) {
     // Errores
     authError,
     sessionExpired,
-    clearAuthError: () => setAuthError(null),
+    clearAuthError,
 
     // Sesión
     login,

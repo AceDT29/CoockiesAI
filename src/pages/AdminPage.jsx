@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import {
-  BUSINESS_STATUS_LABELS,
-  getFriendlyErrorMessage,
-} from '../constants/authStatus'
+import { BUSINESS_STATUS_LABELS } from '../constants/authStatus'
+import { getFriendlyErrorMessage } from '../utils/authErrors'
 import ThemeCustomizer from '../components/ThemeCustomizer'
+import CustomizationTour from '../components/CustomizationTour'
+import { useCustomizationTour } from '../hooks/useCustomizationTour'
 import { normalizeTheme, DEFAULT_THEME } from '../constants/themeTemplates'
 import { SocialIcon } from '../constants/socialIcons'
 import { getCatalogItemPath, isLocalUrl, toAbsoluteUrl } from '../utils/whatsapp'
@@ -21,6 +21,7 @@ import {
   RefreshCw,
   Save,
   ShoppingBag,
+  Sparkles,
   Store,
   Trash2,
   Upload,
@@ -199,6 +200,12 @@ export default function AdminPage() {
     category: CATEGORIES[0],
   })
   const [creatingBusiness, setCreatingBusiness] = useState(false)
+
+  // Tutorial de personalización: se abre una vez, cuando el negocio ya cargó.
+  const tour = useCustomizationTour({
+    autoStart: Boolean(business),
+    autoStartDelay: 900,
+  })
 
   // Sin sesión no hay panel. Si aún no hay negocio, se ofrece crearlo.
   useEffect(() => {
@@ -772,7 +779,7 @@ export default function AdminPage() {
     <div className="flex-1 max-w-[760px] w-full mx-auto px-4 pt-6 pb-14">
       {/* Barra superior de estado */}
       <div className="flex justify-between items-center mb-6 flex-wrap gap-3 bg-card p-4 sm:p-5 rounded-3xl border border-border-custom shadow-xs">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-12 h-12 rounded-2xl border border-border-custom bg-cream overflow-hidden flex items-center justify-center shrink-0">
             {businessData.photo ? (
               <img
@@ -784,9 +791,9 @@ export default function AdminPage() {
               <Store className="w-6 h-6 text-primary" />
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="text-lg sm:text-xl font-bold text-text-dark flex items-center gap-2 flex-wrap">
-              <span>{businessData.name || 'Mi Negocio'}</span>
+              <span className="break-words">{businessData.name || 'Mi Negocio'}</span>
               <span
                 className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                   isPending
@@ -797,9 +804,9 @@ export default function AdminPage() {
                 {BUSINESS_STATUS_LABELS[accountStatus] || 'Admin'}
               </span>
             </h1>
-            <p className="text-xs text-text-light flex items-center gap-1">
-              <span>Enlace:</span>
-              <span className="font-mono text-primary-dark font-medium">
+            <p className="text-xs text-text-light flex items-center gap-1 min-w-0">
+              <span className="shrink-0">Enlace:</span>
+              <span className="font-mono text-primary-dark font-medium truncate">
                 {publicUrl}
               </span>
             </p>
@@ -955,7 +962,7 @@ export default function AdminPage() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <span className="text-2xl">🏪</span>
+                <Store className="w-7 h-7 text-primary" />
               )}
             </div>
             <div>
@@ -985,12 +992,25 @@ export default function AdminPage() {
 
         {/* Personalizador de colores */}
         <div className="mt-5 pt-4 border-t border-border-custom">
-          <label className="block text-xs font-semibold text-text-medium mb-2 items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5">
-              <Palette className="w-3.5 h-3.5 text-primary" />
-              Paleta de Colores & Diseño (Navbar, Fondo y Tarjetas)
-            </span>
-          </label>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 mb-2"
+            data-tour="studio"
+          >
+            <label className="block text-xs font-semibold text-text-medium">
+              <span className="inline-flex items-center gap-1.5">
+                <Palette className="w-3.5 h-3.5 text-primary" />
+                Paleta de Colores & Diseño (Navbar, Fondo y Tarjetas)
+              </span>
+            </label>
+            <button
+              type="button"
+              onClick={tour.start}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3.5 py-1.5 text-[11px] font-semibold text-primary-dark transition-all hover:bg-primary/20 cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Tutorial</span>
+            </button>
+          </div>
           <ThemeCustomizer
             value={businessData.theme}
             onChange={(theme) => {
@@ -1005,6 +1025,7 @@ export default function AdminPage() {
           <button
             className={btnPrimary}
             onClick={handleSaveBusinessInfo}
+            data-tour="save"
             disabled={
               savingInfo ||
               slugStatus.status === 'checking' ||
@@ -1031,7 +1052,8 @@ export default function AdminPage() {
       {/* SECCIÓN 2: REDES SOCIALES */}
       <div className={sectionClass}>
         <h2 className={sectionTitleClass}>
-          <span>🔗 Enlaces y Redes Sociales</span>
+          <Link2 className="w-5 h-5 text-primary" />
+          <span>Enlaces y Redes Sociales</span>
         </h2>
 
         {businessData.socialLinks.map((link) => (
@@ -1251,9 +1273,16 @@ export default function AdminPage() {
 
       {/* Toast de confirmación flotante */}
       {toast && (
-        <div className="fixed bottom-6 right-6 bg-whatsapp text-white py-3 px-6 rounded-2xl shadow-xl text-sm font-semibold z-[1000] animate-slide-up">
+        <div
+          role="status"
+          className="fixed bottom-4 left-4 right-4 z-[1000] animate-slide-up rounded-2xl bg-whatsapp py-3 px-5 text-center text-sm font-semibold text-white shadow-xl sm:left-auto sm:right-6 sm:max-w-sm sm:text-left"
+        >
           {toast}
         </div>
+      )}
+
+      {tour.open && (
+        <CustomizationTour open={tour.open} onClose={tour.close} />
       )}
     </div>
   )

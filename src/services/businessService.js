@@ -1,5 +1,6 @@
 import { API_BASE_URL } from './config'
 import { http } from './http'
+import { IMAGE_PRESETS, convertImageToWebp } from '../utils/imageConversion'
 import {
   mapBusiness,
   mapCatalogItem,
@@ -201,7 +202,8 @@ export const businessService = {
 
   // ── Logo y fotos de servicio ───────────────────────────────────
   async uploadLogo(file) {
-    const payload = await http.upload('/api/business/me/uploads/logo', file)
+    const optimized = await convertImageToWebp(file, IMAGE_PRESETS.logo)
+    const payload = await http.upload('/api/business/me/uploads/logo', optimized)
     return {
       url: payload?.url || '',
       path: payload?.path || null,
@@ -215,9 +217,10 @@ export const businessService = {
   },
 
   async uploadServicePhoto(serviceId, file) {
+    const optimized = await convertImageToWebp(file, IMAGE_PRESETS.photo)
     const payload = await http.upload(
       `/api/business/me/services/${encodeURIComponent(serviceId)}/photo`,
-      file
+      optimized
     )
     return {
       url: payload?.url || '',
@@ -246,7 +249,8 @@ export const businessService = {
    * del catálogo. El cuerpo va como binario, no multipart.
    */
   async uploadMedia(file, meta = {}) {
-    const payload = await http.upload('/api/business/me/media', file, {
+    const optimized = await convertImageToWebp(file, IMAGE_PRESETS.catalog)
+    const payload = await http.upload('/api/business/me/media', optimized, {
       query: {
         ownerType: meta.ownerType || 'business',
         ownerId: meta.ownerId,

@@ -1,12 +1,25 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { getFriendlyErrorMessage } from '../constants/authStatus'
+import { getFriendlyErrorMessage } from '../utils/authErrors'
 import { useBusinessView } from '../hooks/useBusinessView'
 import { getBusinessItems } from '../services/adapters'
-import { getCatalogItemPath } from '../utils/whatsapp'
+import { getCatalogItemPath, toAbsoluteUrl } from '../utils/whatsapp'
+import { shareOrCopy } from '../utils/share'
 import { normalizeTheme } from '../constants/themeTemplates'
-import ServiceCard from '../components/ServiceCard'
+import {
+  CATALOG_LAYOUTS,
+  getCatalogLayout,
+  readCatalogLayoutPreference,
+  saveCatalogLayoutPreference,
+} from '../constants/catalogLayouts'
+import {
+  getCornerStyle,
+  getCornerStyleVars,
+} from '../constants/cornerStyles'
+import CatalogLayoutSwitcher from '../components/CatalogLayoutSwitcher'
+import CatalogItemCard from '../components/CatalogItemCard'
 import CatalogItemDetail from '../components/CatalogItemDetail'
 import {
   ArrowLeft,
@@ -16,6 +29,7 @@ import {
   PackagePlus,
   Plus,
   RefreshCw,
+  Share2,
   ShoppingBag,
   Upload,
   X,
@@ -27,6 +41,13 @@ const EMPTY_PRODUCT = {
   details: '',
   photo: '',
   photoFile: null,
+}
+
+const LAYOUT_GRID_CLASS = {
+  gallery:
+    'grid grid-flow-dense grid-cols-1 gap-4 auto-rows-[110px] sm:grid-cols-2 sm:gap-5 sm:auto-rows-[150px] lg:grid-cols-3',
+  list: 'flex flex-col gap-4 sm:gap-5',
+  mosaic: 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4',
 }
 
 export default function CatalogPage() {
@@ -47,6 +68,26 @@ export default function CatalogPage() {
   const theme = normalizeTheme(targetBusiness)
   const { model, items } = getBusinessItems(targetBusiness)
   const usesLegacyServices = model === 'services'
+
+  // Estilo de bordes elegido por el negocio (recto o redondeado).
+  const cornerStyle = getCornerStyle(theme)
+  const cornerStyleVars = getCornerStyleVars(cornerStyle)
+  const catalogCornerClass = `catalog-corners-${cornerStyle}`
+
+  // Estilo por defecto del negocio + preferencia local del visitante.
+  const businessCatalogLayout = getCatalogLayout(theme)
+  const [layoutChoice, setLayoutChoice] = useState(() => {
+    const saved = readCatalogLayoutPreference(tenantSlug)
+    return saved ? { slug: tenantSlug, layout: saved } : null
+  })
+  const activeLayout =
+    layoutChoice && layoutChoice.slug === tenantSlug
+      ? layoutChoice.layout
+      : businessCatalogLayout
+  const activeLayoutMeta =
+    CATALOG_LAYOUTS.find((layout) => layout.id === activeLayout) ||
+    CATALOG_LAYOUTS[0]
+  const layoutTransitionRef = useRef(null)
 
   const businessName = targetBusiness?.name || 'Catálogo'
   const whatsapp = targetBusiness?.whatsapp || ''
@@ -81,6 +122,67 @@ export default function CatalogPage() {
   const showNotification = (msg) => {
     setToast(msg)
     setTimeout(() => setToast(''), 3000)
+  }
+
+  const handleShareCatalog = async () => {
+    const url = toAbsoluteUrl(catalogUrl)
+    if (!url) {
+      showNotification('⚠️ Este catálogo aún no tiene un enlace público')
+      return
+    }
+
+    const result = await shareOrCopy({
+      title: `${businessName} · Catálogo`,
+      text: `Mira el catálogo de ${businessName}`,
+      url,
+    })
+
+    if (result === 'copied') {
+      showNotification('✅ Enlace copiado al portapapeles')
+    } else if (result === 'prompted') {
+      showNotification('Enlace listo para copiar')
+    }
+  }
+
+  const handleLayoutChange = (nextLayout) => {
+    if (nextLayout === activeLayout) return
+
+    const commitLayout = () => {
+      flushSync(() => {
+        setLayoutChoice({ slug: tenantSlug, layout: nextLayout })
+      })
+      saveCatalogLayoutPreference(tenantSlug, nextLayout)
+    }
+
+    const reduceMotion = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    const canViewTransition =
+      typeof document !== 'undefined' &&
+      typeof document.startViewTransition === 'function' &&
+      !reduceMotion &&
+      !layoutTransitionRef.current
+
+    if (!canViewTransition) {
+      commitLayout()
+      return
+    }
+
+    document.documentElement.classList.add('catalog-layout-transitioning')
+
+    try {
+      const transition = document.startViewTransition(commitLayout)
+      layoutTransitionRef.current = transition
+      transition.finished.finally(() => {
+        document.documentElement.classList.remove(
+          'catalog-layout-transitioning',
+        )
+        layoutTransitionRef.current = null
+      })
+    } catch {
+      document.documentElement.classList.remove('catalog-layout-transitioning')
+      commitLayout()
+    }
   }
 
   const handleCloseModal = () => {
@@ -173,8 +275,8 @@ export default function CatalogPage() {
 
   if (notFound || (!targetBusiness && tenantSlug)) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-        <div className="bg-card rounded-3xl p-8 max-w-md w-full border border-border-custom shadow-md space-y-4">
+      <div className={`flex-1 flex flex-col items-center justify-center p-6 text-center ${catalogCornerClass}`} style={cornerStyleVars}>
+        <div className="bg-card p-8 rounded-[var(--catalog-card-radius)] max-w-md w-full border border-border-custom shadow-md space-y-4">
           <div className="text-5xl">🔍</div>
           <h2 className="text-xl font-bold text-text-dark">
             Catálogo no encontrado
@@ -189,7 +291,7 @@ export default function CatalogPage() {
           <button
             type="button"
             onClick={() => navigate('/feed')}
-            className="w-full py-2.5 px-4 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dark transition-all cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-[var(--catalog-control-radius)] bg-primary text-white text-sm font-semibold hover:bg-primary-dark transition-all cursor-pointer"
           >
             Ver catálogo de ejemplo
           </button>
@@ -200,8 +302,8 @@ export default function CatalogPage() {
 
   if (error) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-        <div className="bg-card rounded-3xl p-8 max-w-md w-full border border-border-custom shadow-md space-y-4">
+      <div className={`flex-1 flex flex-col items-center justify-center p-6 text-center ${catalogCornerClass}`} style={cornerStyleVars}>
+        <div className="bg-card p-8 rounded-[var(--catalog-card-radius)] max-w-md w-full border border-border-custom shadow-md space-y-4">
           <div className="text-5xl">📡</div>
           <h2 className="text-xl font-bold text-text-dark">
             No pudimos cargar el catálogo
@@ -212,7 +314,7 @@ export default function CatalogPage() {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="w-full py-2.5 px-4 bg-primary text-white rounded-xl text-sm font-semibold hover:bg-primary-dark transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-[var(--catalog-control-radius)] bg-primary text-white text-sm font-semibold hover:bg-primary-dark transition-all inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <RefreshCw className="w-4 h-4" />
             <span>Reintentar</span>
@@ -227,11 +329,11 @@ export default function CatalogPage() {
     if (!selectedItem) {
       return (
         <div
-          className="flex-1 w-full min-h-[calc(100vh-65px)] px-4 pt-6 pb-16 flex items-center justify-center"
-          style={{ background: theme.background }}
+          className={`flex-1 w-full min-h-[calc(100vh-65px)] px-4 pt-6 pb-16 flex items-center justify-center ${catalogCornerClass}`}
+          style={{ background: theme.background, ...cornerStyleVars }}
         >
           <div
-            className="text-center p-8 rounded-3xl border max-w-md w-full space-y-4 shadow-md"
+            className="text-center p-8 rounded-[var(--catalog-card-radius)] border max-w-md w-full space-y-4 shadow-md"
             style={{
               backgroundColor: theme.cardBg,
               borderColor: theme.borderColor,
@@ -252,7 +354,7 @@ export default function CatalogPage() {
             <button
               type="button"
               onClick={() => navigate(catalogUrl)}
-              className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white transition-all hover:opacity-90 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-[var(--catalog-control-radius)] text-sm font-semibold text-white transition-all hover:opacity-90 cursor-pointer"
               style={{ backgroundColor: theme.accent }}
             >
               Volver al catálogo
@@ -270,6 +372,7 @@ export default function CatalogPage() {
         businessSlug={catalogSlug}
         whatsapp={whatsapp}
         theme={theme}
+        cornerStyle={cornerStyle}
         isOwner={isOwner}
         onBack={() => navigate(catalogUrl)}
       />
@@ -278,32 +381,52 @@ export default function CatalogPage() {
 
   return (
     <div
-      className="flex-1 w-full min-h-[calc(100vh-65px)] px-4 pt-6 pb-16 transition-all duration-300"
-      style={{ background: theme.background }}
+      className={`flex-1 w-full min-h-[calc(100vh-65px)] px-4 pt-6 pb-16 transition-all duration-300 ${catalogCornerClass}`}
+      style={{ background: theme.background, ...cornerStyleVars }}
     >
       <div className="max-w-[900px] mx-auto">
         {/* Barra superior de acciones */}
         <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold border px-4 py-2 rounded-xl transition-all duration-300 hover:opacity-90 shadow-xs cursor-pointer"
-            style={{
-              backgroundColor: theme.cardBg,
-              borderColor: theme.borderColor,
-              color: theme.textColor,
-            }}
-            onClick={() => navigate(backUrl)}
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Volver al perfil</span>
-          </button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold border px-4 py-2 rounded-[var(--catalog-control-radius)] transition-all duration-300 hover:opacity-90 shadow-xs cursor-pointer"
+              style={{
+                backgroundColor: theme.cardBg,
+                borderColor: theme.borderColor,
+                color: theme.textColor,
+              }}
+              onClick={() => navigate(backUrl)}
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Volver al perfil</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleShareCatalog}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold border px-4 py-2 rounded-[var(--catalog-control-radius)] transition-all duration-300 hover:opacity-90 shadow-xs cursor-pointer"
+              style={{
+                backgroundColor: `${theme.accent}12`,
+                borderColor: `${theme.accent}40`,
+                color: theme.isDark ? '#ffffff' : theme.textColor,
+              }}
+              title="Compartir el enlace público de este catálogo"
+            >
+              <Share2
+                className="w-4 h-4"
+                style={{ color: theme.accent }}
+              />
+              <span>Compartir</span>
+            </button>
+          </div>
 
           {/* Botón para añadir producto si es dueño */}
           {isOwner && (
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="py-2 px-4 rounded-xl text-xs sm:text-sm font-bold text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer"
+              className="py-2 px-4 rounded-[var(--catalog-control-radius)] text-xs sm:text-sm font-bold text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer"
               style={{ backgroundColor: theme.accent }}
             >
               <Plus className="w-4 h-4" />
@@ -315,7 +438,7 @@ export default function CatalogPage() {
         {/* Encabezado del catálogo */}
         <div className="text-center mb-8">
           <span
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border mb-2"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[var(--catalog-pill-radius)] text-xs font-bold border mb-2"
             style={{
               backgroundColor: `${theme.accent}20`,
               borderColor: `${theme.accent}40`,
@@ -345,27 +468,69 @@ export default function CatalogPage() {
           </p>
         </div>
 
-        {/* Cuadrícula de servicios / productos */}
+        {/* Estilo de presentación + cuadrícula de productos */}
         {items.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {items.map((item) => {
-              const detailPath = getCatalogItemPath(catalogSlug, item.id)
-              return (
-                <ServiceCard
-                  key={item.id}
-                  service={item}
-                  whatsapp={whatsapp}
-                  detailUrl={detailPath}
-                  onOpen={detailPath ? () => navigate(detailPath) : undefined}
-                  onDelete={isOwner ? handleDeleteProduct : undefined}
-                  theme={theme}
-                />
-              )
-            })}
-          </div>
+          <>
+            <div className="mb-5 flex flex-col items-center justify-between gap-3 sm:flex-row">
+              <div className="text-center sm:text-left">
+                <p
+                  className="text-[10px] font-bold uppercase tracking-[0.22em]"
+                  style={{
+                    color: theme.textLight,
+                    fontFamily: theme.fontBody,
+                  }}
+                >
+                  Estilo de presentación
+                </p>
+                <p
+                  className="mt-0.5 text-xs"
+                  style={{
+                    color: theme.textLight,
+                    fontFamily: theme.fontBody,
+                  }}
+                >
+                  <span className="font-semibold" style={{ color: theme.textColor }}>
+                    {activeLayoutMeta.name}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {' '}
+                    — {activeLayoutMeta.description}
+                  </span>
+                </p>
+              </div>
+
+              <CatalogLayoutSwitcher
+                value={activeLayout}
+                onChange={handleLayoutChange}
+                theme={theme}
+              />
+            </div>
+
+            <div
+              key={activeLayout}
+              className={`catalog-view catalog-view-${activeLayout} ${LAYOUT_GRID_CLASS[activeLayout]}`}
+            >
+              {items.map((item, index) => {
+                const detailPath = getCatalogItemPath(catalogSlug, item.id)
+                return (
+                  <CatalogItemCard
+                    key={item.id}
+                    layout={activeLayout}
+                    item={item}
+                    index={index}
+                    whatsapp={whatsapp}
+                    detailUrl={detailPath}
+                    onOpen={detailPath ? () => navigate(detailPath) : undefined}
+                    onDelete={isOwner ? handleDeleteProduct : undefined}
+                    theme={theme}
+                  />
+                )
+              })}
+            </div>
+          </>
         ) : (
           <div
-            className="text-center py-16 px-5 rounded-3xl border max-w-md mx-auto space-y-4 shadow-sm"
+            className="text-center py-16 px-5 rounded-[var(--catalog-card-radius)] border max-w-md mx-auto space-y-4 shadow-sm"
             style={{
               backgroundColor: theme.cardBg,
               borderColor: theme.borderColor,
@@ -391,7 +556,7 @@ export default function CatalogPage() {
               <button
                 type="button"
                 onClick={() => setShowAddModal(true)}
-                className="py-2.5 px-5 text-white text-xs sm:text-sm font-bold rounded-xl shadow-md hover:shadow-lg transition-all inline-flex items-center gap-2 cursor-pointer"
+                className="py-2.5 px-5 rounded-[var(--catalog-control-radius)] text-white text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all inline-flex items-center gap-2 cursor-pointer"
                 style={{ backgroundColor: theme.accent }}
               >
                 <Plus className="w-4 h-4" />
@@ -406,7 +571,7 @@ export default function CatalogPage() {
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div
-            className="rounded-3xl shadow-2xl border max-w-[480px] w-full overflow-hidden animate-slide-up"
+            className="rounded-[var(--catalog-card-radius)] shadow-2xl border max-w-[480px] w-full overflow-hidden animate-slide-up"
             style={{
               backgroundColor: theme.cardBg,
               borderColor: theme.borderColor,
@@ -429,7 +594,7 @@ export default function CatalogPage() {
               <button
                 type="button"
                 onClick={handleCloseModal}
-                className="p-1 rounded-xl opacity-70 hover:opacity-100 transition-all cursor-pointer"
+                className="p-1 rounded-[var(--catalog-control-radius)] opacity-70 hover:opacity-100 transition-all cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -448,7 +613,7 @@ export default function CatalogPage() {
                   onChange={(e) =>
                     setNewProduct((prev) => ({ ...prev, name: e.target.value }))
                   }
-                  className="w-full py-2.5 px-3.5 border rounded-xl text-sm outline-none transition-all"
+                  className="w-full py-2.5 px-3.5 rounded-[var(--catalog-control-radius)] border text-sm outline-none transition-all"
                   style={{
                     backgroundColor: `${theme.accent}0a`,
                     borderColor: theme.borderColor,
@@ -471,7 +636,7 @@ export default function CatalogPage() {
                   onChange={(e) =>
                     setNewProduct((prev) => ({ ...prev, price: e.target.value }))
                   }
-                  className="w-full py-2.5 px-3.5 border rounded-xl text-sm outline-none transition-all"
+                  className="w-full py-2.5 px-3.5 rounded-[var(--catalog-control-radius)] border text-sm outline-none transition-all"
                   style={{
                     backgroundColor: `${theme.accent}0a`,
                     borderColor: theme.borderColor,
@@ -491,7 +656,7 @@ export default function CatalogPage() {
                   onChange={(e) =>
                     setNewProduct((prev) => ({ ...prev, details: e.target.value }))
                   }
-                  className="w-full py-2 px-3.5 border rounded-xl text-sm outline-none transition-all resize-none"
+                  className="w-full py-2 px-3.5 rounded-[var(--catalog-control-radius)] border text-sm outline-none transition-all resize-none"
                   style={{
                     backgroundColor: `${theme.accent}0a`,
                     borderColor: theme.borderColor,
@@ -506,14 +671,14 @@ export default function CatalogPage() {
                   Foto del producto (opcional)
                 </label>
                 <div
-                  className="flex items-center gap-3 p-3 rounded-2xl border"
+                  className="flex items-center gap-3 p-3 rounded-[var(--catalog-control-radius)] border"
                   style={{
                     backgroundColor: `${theme.accent}0a`,
                     borderColor: theme.borderColor,
                   }}
                 >
                   <div
-                    className="w-14 h-14 rounded-xl border overflow-hidden flex items-center justify-center shrink-0"
+                    className="w-14 h-14 rounded-[var(--catalog-control-radius)] border overflow-hidden flex items-center justify-center shrink-0"
                     style={{
                       backgroundColor: theme.cardBg,
                       borderColor: theme.borderColor,
@@ -531,7 +696,7 @@ export default function CatalogPage() {
                   </div>
                   <div>
                     <label
-                      className="py-1.5 px-3 text-white text-xs font-bold rounded-xl cursor-pointer hover:opacity-90 transition-all inline-flex items-center gap-1.5 shadow-xs"
+                      className="py-1.5 px-3 rounded-[var(--catalog-control-radius)] text-white text-xs font-bold cursor-pointer hover:opacity-90 transition-all inline-flex items-center gap-1.5 shadow-xs"
                       style={{ backgroundColor: theme.accent }}
                     >
                       <Upload className="w-3.5 h-3.5" />
@@ -566,7 +731,7 @@ export default function CatalogPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex-1 py-3 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="flex-1 py-3 rounded-[var(--catalog-control-radius)] text-white text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
                   style={{ backgroundColor: theme.accent }}
                 >
                   {saving ? (
@@ -580,7 +745,7 @@ export default function CatalogPage() {
                   type="button"
                   onClick={handleCloseModal}
                   disabled={saving}
-                  className="py-3 px-4 border rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer opacity-80 hover:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="py-3 px-4 rounded-[var(--catalog-control-radius)] border text-xs sm:text-sm font-semibold transition-all cursor-pointer opacity-80 hover:opacity-100 disabled:opacity-50 disabled:cursor-not-allowed"
                   style={{
                     borderColor: theme.borderColor,
                     color: theme.textColor,
@@ -596,7 +761,7 @@ export default function CatalogPage() {
 
       {/* Toast de confirmación flotante */}
       {toast && (
-        <div className="fixed bottom-6 right-6 bg-whatsapp text-white py-3 px-6 rounded-2xl shadow-xl text-sm font-semibold z-[1000] animate-slide-up">
+        <div className="fixed bottom-6 right-6 bg-whatsapp text-white py-3 px-6 rounded-[var(--catalog-card-radius)] shadow-xl text-sm font-semibold z-[1000] animate-slide-up">
           {toast}
         </div>
       )}
