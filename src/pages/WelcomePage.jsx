@@ -6,7 +6,8 @@ import logo from '../assets/logo-circle.png'
 import link from '../assets/link.svg'
 import textGlobe from '../assets/textglobe.svg'
 import bookmark from '../assets/bookmarkCatalog.svg'
-import { Store, ArrowRight, Sparkles, LogIn } from 'lucide-react'
+import { Store, ArrowRight, LogIn } from 'lucide-react'
+import { DEFAULT_THEME } from '../constants/themeTemplates'
 
 export default function WelcomePage() {
   const navigate = useNavigate()
@@ -27,13 +28,11 @@ export default function WelcomePage() {
   }, [initializing, user, business, accountStatus, navigate])
 
   const navbar =
-    business?.theme?.navbar ||
-    business?.gradient ||
-    'linear-gradient(135deg, #d4a373 0%, #b8885a 100%)'
+    business?.theme?.navbar || business?.gradient || DEFAULT_THEME.navbar
 
   return (
     <AuthBackground contentClassName="items-center justify-center  px-4 pb-10">
-      <div className="bg-card/75 backdrop-blur-md rounded-3xl -z-10 shadow-[0_20px_60px_rgba(45,32,19,0.28)] max-w-[460px] w-full mt-6 mx-auto border border-white/60 overflow-hidden transition-all duration-300">
+      <div className="bg-card/65 backdrop-blur-md rounded-3xl -z-10 shadow-[0_20px_60px_rgba(45,32,19,0.28)] max-w-[460px] w-[90%] mt-6 mx-auto border border-white/60 overflow-hidden transition-all duration-300">
         {/* Banner decorativo superior con el gradiente característico */}
         <div
           className="h-24 relative border-b -z-10 border-border-custom transition-all duration-300"
@@ -55,11 +54,6 @@ export default function WelcomePage() {
               <Store className="w-14 h-14 text-primary-dark opacity-60" />
             )}
           </div>
-
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/15 text-primary-dark border border-primary/20 mb-2">
-            <Sparkles className="w-3.5 h-3.5" />
-            Plataforma Multi-tenant para Negocios
-          </span>
 
           <h1 className="font-pacifico text-3xl sm:text-4xl text-text-dark tracking-wide">
             CocoteroAI
@@ -108,7 +102,8 @@ export default function WelcomePage() {
           <button
             type="button"
             onClick={() => navigate('/register')}
-            className="w-full py-3.5 px-5 bg-gradient-to-r from-primary to-primary-dark text-white rounded-2xl text-[15px] font-semibold shadow-[0_4px_16px_rgba(180,150,100,0.25)] hover:shadow-[0_8px_24px_rgba(180,150,100,0.35)] hover:-translate-y-0.5 transition-all duration-300 cursor-pointer flex items-center justify-center gap-2"
+            className="w-full py-3.5 px-5 text-white rounded-2xl text-[15px] font-semibold shadow-[0_4px_16px_rgba(237,110,78,0.28)] hover:shadow-[0_8px_24px_rgba(237,110,78,0.38)] hover:-translate-y-0.5 transition-all duration-300 cursor-pointer flex items-center justify-center gap-2"
+            style={{ background: DEFAULT_THEME.navbar }}
           >
             <Store className="w-4 h-4" />
             <span>Registrar mi negocio</span>

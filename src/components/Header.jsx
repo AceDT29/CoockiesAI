@@ -2,6 +2,7 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useBusinessView } from '../hooks/useBusinessView'
 import { BUSINESS_STATUS_LABELS } from '../constants/authStatus'
+import { DEFAULT_THEME } from '../constants/themeTemplates'
 import {
   Clock3,
   LogIn,
@@ -44,7 +45,7 @@ export default function Header() {
   const navbarGradient =
     activeBusiness?.theme?.navbar ||
     activeBusiness?.gradient ||
-    'linear-gradient(135deg, #d4a373 0%, #b8885a 100%)'
+    DEFAULT_THEME.navbar
 
   const homePath = business?.slug
     ? isPendingApproval
