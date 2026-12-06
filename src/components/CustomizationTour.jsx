@@ -62,6 +62,15 @@ const TOUR_STEPS = [
       'Ajusta el degradado del fondo, el navbar, las tarjetas y el color de acento de tus botones.',
   },
   {
+    id: 'hex-tip',
+    target: '[data-tour="tab-colors"]',
+    icon: Palette,
+    title: 'Trae tus propios colores',
+    description:
+      'Consejo: si ves un color que te gusta en otra web, app o paleta, copia su código HEX (por ejemplo #D4A373) y pégalo en los campos de color. También puedes ajustarlo dígito a dígito para lograr el tono exacto de tu marca.',
+    contexts: ['register'],
+  },
+  {
     id: 'fonts',
     target: '[data-tour="tab-fonts"]',
     icon: Type,
@@ -148,7 +157,9 @@ export default function CustomizationTour({ open, onClose, context = 'admin' }) 
 
   const steps = useMemo(
     () =>
-      TOUR_STEPS.map((step) =>
+      TOUR_STEPS.filter(
+        (step) => !step.contexts || step.contexts.includes(context)
+      ).map((step) =>
         step.id === 'save' && context === 'register'
           ? {
               ...step,

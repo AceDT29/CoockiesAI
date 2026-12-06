@@ -3,6 +3,7 @@ import {
   Check,
   Layout,
   LayoutGrid,
+  Lightbulb,
   Link2,
   Moon,
   Palette,
@@ -24,6 +25,20 @@ import {
 } from '../constants/cornerStyles'
 import FontPicker from './FontPicker'
 import { DEFAULT_HEADING_FONT } from '../constants/fonts'
+
+const HEX_COLOR_PATTERN = /#[0-9a-fA-F]{6}/g
+
+/**
+ * Extrae los dos primeros colores HEX de un gradiente. Si el tema actual no
+ * usa gradiente (o le falta un extremo), usa los valores de respaldo.
+ */
+function readGradientColors(value, fallback) {
+  const matches = String(value || '').match(HEX_COLOR_PATTERN) || []
+  return [
+    matches[0] || fallback[0],
+    matches[1] || matches[0] || fallback[1],
+  ]
+}
 
 function CatalogLayoutPreview({
   layoutId,
@@ -141,7 +156,31 @@ export default function ThemeCustomizer({
   const [customNav2, setCustomNav2] = useState('#d54039')
   const [customCardBg, setCustomCardBg] = useState(currentTheme.cardBg || '#fffaf3')
   const [customAccent, setCustomAccent] = useState(currentTheme.accent || '#d9603b')
+  const [customText, setCustomText] = useState(currentTheme.textColor || '#3b2418')
+  const [customTextLight, setCustomTextLight] = useState(
+    currentTheme.textLight || '#8a6a55'
+  )
   const [customIsDark, setCustomIsDark] = useState(currentTheme.isDark || false)
+
+  /**
+   * Copia los colores del tema vigente a los controles. Así, al abrir la
+   * pestaña después de elegir una plantilla, los selectores muestran los
+   * colores reales en lugar de sobrescribir la plantilla con valores fijos.
+   */
+  const syncCustomFromTheme = (theme) => {
+    const [bg1, bg2] = readGradientColors(theme.background, ['#fff7ec', '#f9d3b0'])
+    const [nav1, nav2] = readGradientColors(theme.navbar, ['#f9ba48', '#d54039'])
+
+    setCustomBg1(bg1)
+    setCustomBg2(bg2)
+    setCustomNav1(nav1)
+    setCustomNav2(nav2)
+    setCustomCardBg(theme.cardBg || '#fffaf3')
+    setCustomAccent(theme.accent || '#d9603b')
+    setCustomText(theme.textColor || '#3b2418')
+    setCustomTextLight(theme.textLight || '#8a6a55')
+    setCustomIsDark(Boolean(theme.isDark))
+  }
 
   const handleSelectTemplate = (template) => {
     onChange({
@@ -160,6 +199,8 @@ export default function ThemeCustomizer({
     const nav2 = updates.nav2 ?? customNav2
     const cardBg = updates.cardBg ?? customCardBg
     const accent = updates.accent ?? customAccent
+    const textColor = updates.text ?? customText
+    const textLight = updates.textLight ?? customTextLight
     const isDark = updates.isDark ?? customIsDark
 
     const bgGradient = `linear-gradient(180deg, ${bg1} 0%, ${bg2} 100%)`
@@ -175,8 +216,8 @@ export default function ThemeCustomizer({
       cardBg: cardBg,
       accent: accent,
       accentDark: nav2,
-      textColor: isDark ? '#f8fafc' : '#3b2418',
-      textLight: isDark ? '#94a3b8' : '#8a6a55',
+      textColor,
+      textLight,
       borderColor: isDark ? '#334155' : '#f2d3b6',
       isDark: isDark,
     })
@@ -353,8 +394,8 @@ export default function ThemeCustomizer({
           aria-selected={activeTab === 'custom'}
           data-tour="tab-colors"
           onClick={() => {
+            if (activeTab !== 'custom') syncCustomFromTheme(currentTheme)
             setActiveTab('custom')
-            handleUpdateCustom()
           }}
           className={`w-full sm:flex-1 sm:min-w-[100px] min-h-9 py-2 px-2.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
             activeTab === 'custom'
@@ -472,6 +513,17 @@ export default function ThemeCustomizer({
       ======================================================== */}
       {activeTab === 'custom' && (
         <div className="p-4 bg-cream rounded-2xl border border-border-custom space-y-4 animate-slide-up">
+          <div className="flex items-start gap-2 rounded-xl border border-primary/25 bg-primary/5 p-2.5 text-[11px] leading-relaxed text-text-medium">
+            <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <span>
+              <strong className="text-text-dark">Consejo:</strong> copia un
+              código HEX (por ejemplo <span className="font-mono">#D4A373</span>)
+              de cualquier web, app o paleta y pégalo en estos campos. Si usas
+              un fondo oscuro, mantén las letras en tonos claros para que todo
+              se lea bien.
+            </span>
+          </div>
+
           {/* Elemento 1: Fondo Principal (Main Background) */}
           <div className="space-y-1.5 pb-3 border-b border-border-custom">
             <div className="flex justify-between items-center">
@@ -689,8 +741,16 @@ export default function ThemeCustomizer({
                 type="button"
                 onClick={() => {
                   const newIsDark = !customIsDark
+                  const nextText = newIsDark ? '#f8fafc' : '#3b2418'
+                  const nextTextLight = newIsDark ? '#cbd5e1' : '#8a6a55'
                   setCustomIsDark(newIsDark)
-                  handleUpdateCustom({ isDark: newIsDark })
+                  setCustomText(nextText)
+                  setCustomTextLight(nextTextLight)
+                  handleUpdateCustom({
+                    isDark: newIsDark,
+                    text: nextText,
+                    textLight: nextTextLight,
+                  })
                 }}
                 className={`inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-all cursor-pointer sm:w-auto ${
                   customIsDark
@@ -707,6 +767,77 @@ export default function ThemeCustomizer({
                   {customIsDark ? 'Texto Claro (Dark)' : 'Texto Oscuro (Light)'}
                 </span>
               </button>
+            </div>
+          </div>
+
+          {/* Elemento 4: Color del texto de las tarjetas */}
+          <div className="space-y-1.5 pt-3 border-t border-border-custom">
+            <div className="flex justify-between items-center">
+              <label className="text-xs font-bold text-text-dark flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-primary" />
+                4. Texto de Tarjetas
+              </label>
+              <span className="text-[10px] text-text-light">
+                Usa tonos claros sobre fondos oscuros
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <span className="text-[10px] text-text-medium block mb-1">
+                  Texto Principal
+                </span>
+                <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border-custom bg-card p-1.5">
+                  <input
+                    type="color"
+                    value={customText}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      setCustomText(val)
+                      handleUpdateCustom({ text: val })
+                    }}
+                    className="w-8 h-8 shrink-0 rounded-lg border-none cursor-pointer bg-transparent"
+                  />
+                  <input
+                    type="text"
+                    value={customText}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      setCustomText(val)
+                      handleUpdateCustom({ text: val })
+                    }}
+                    className="min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-text-dark outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <span className="text-[10px] text-text-medium block mb-1">
+                  Texto Secundario
+                </span>
+                <div className="flex min-w-0 items-center gap-1.5 rounded-xl border border-border-custom bg-card p-1.5">
+                  <input
+                    type="color"
+                    value={customTextLight}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      setCustomTextLight(val)
+                      handleUpdateCustom({ textLight: val })
+                    }}
+                    className="w-8 h-8 shrink-0 rounded-lg border-none cursor-pointer bg-transparent"
+                  />
+                  <input
+                    type="text"
+                    value={customTextLight}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      setCustomTextLight(val)
+                      handleUpdateCustom({ textLight: val })
+                    }}
+                    className="min-w-0 flex-1 bg-transparent font-mono text-xs uppercase text-text-dark outline-none"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>

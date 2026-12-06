@@ -27,6 +27,7 @@ import {
   Image as ImageIcon,
   Loader2,
   PackagePlus,
+  Pencil,
   Plus,
   RefreshCw,
   Share2,
@@ -39,6 +40,7 @@ const EMPTY_PRODUCT = {
   name: '',
   price: '',
   details: '',
+  type: 'service',
   photo: '',
   photoFile: null,
 }
@@ -57,9 +59,13 @@ export default function CatalogPage() {
 
   const {
     removeService,
+    updateService,
     addCatalogItem,
+    updateCatalogItem,
     removeCatalogItem,
+    uploadServicePhoto,
     uploadCatalogItemPhoto,
+    deleteMediaAsset,
   } = useAuth()
 
   const { targetBusiness, isOwner, loading, notFound, error } =
@@ -109,15 +115,17 @@ export default function CatalogPage() {
       legacyItems.find((item) => String(item.id) === String(itemId))
     : null
 
-  // Modal para añadir producto
+  // Modal para añadir o editar un producto del catálogo
   const [showAddModal, setShowAddModal] = useState(false)
+  const [editingItem, setEditingItem] = useState(null)
   const [toast, setToast] = useState('')
   const [saving, setSaving] = useState(false)
-  const [newProduct, setNewProduct] = useState(EMPTY_PRODUCT)
+  const [productForm, setProductForm] = useState(EMPTY_PRODUCT)
 
   // `?add=true` abre el modal sin necesidad de un efecto de sincronización.
   const shouldAutoOpenAdd = searchParams.get('add') === 'true' && isOwner
-  const isAddModalOpen = showAddModal || shouldAutoOpenAdd
+  const isProductModalOpen =
+    showAddModal || shouldAutoOpenAdd || Boolean(editingItem)
 
   const showNotification = (msg) => {
     setToast(msg)
@@ -187,10 +195,39 @@ export default function CatalogPage() {
 
   const handleCloseModal = () => {
     setShowAddModal(false)
+    setEditingItem(null)
+    setProductForm(EMPTY_PRODUCT)
+
     if (searchParams.get('add')) {
       searchParams.delete('add')
       setSearchParams(searchParams, { replace: true })
     }
+  }
+
+  const handleOpenCreate = () => {
+    setEditingItem(null)
+    setProductForm(EMPTY_PRODUCT)
+    setShowAddModal(true)
+  }
+
+  const handleEditProduct = (item) => {
+    setEditingItem(item)
+    setProductForm({
+      name: item.name || '',
+      price: String(item.price ?? ''),
+      details: item.details || item.description || '',
+      type: item.type === 'product' ? 'product' : 'service',
+      photo: item.photo || '',
+      photoFile: null,
+    })
+  }
+
+  const handleDiscardPhotoChange = () => {
+    setProductForm((prev) => ({
+      ...prev,
+      photo: editingItem?.photo || '',
+      photoFile: null,
+    }))
   }
 
   const handlePhotoUpload = (e) => {
@@ -209,7 +246,7 @@ export default function CatalogPage() {
 
     const reader = new FileReader()
     reader.onload = (ev) => {
-      setNewProduct((prev) => ({
+      setProductForm((prev) => ({
         ...prev,
         photo: ev.target.result,
         photoFile: file,
@@ -220,30 +257,82 @@ export default function CatalogPage() {
 
   const handleSaveProduct = async (e) => {
     e.preventDefault()
-    if (!newProduct.name.trim() || saving) return
+    const name = productForm.name.trim()
+    if (!name || saving) return
 
     setSaving(true)
 
     try {
-      const payload = {
-        name: newProduct.name.trim(),
-        price: parseFloat(newProduct.price) || 0,
-        details: newProduct.details.trim(),
-        type: 'service',
-        isActive: true,
+      const price = parseFloat(productForm.price) || 0
+      const details = productForm.details.trim()
+
+      if (editingItem) {
+        if (usesLegacyServices) {
+          // Los servicios legacy no tienen `type` ni media_assets: se
+          // actualizan por su endpoint propio y la foto se reemplaza sola.
+          await updateService(editingItem.id, {
+            name,
+            price,
+            details,
+            isActive: editingItem.isActive !== false,
+          })
+
+          if (productForm.photoFile) {
+            await uploadServicePhoto(editingItem.id, productForm.photoFile)
+          }
+        } else {
+          await updateCatalogItem(editingItem.id, {
+            name,
+            price,
+            details,
+            type: productForm.type,
+            isActive: editingItem.isActive !== false,
+            sortOrder: editingItem.sortOrder ?? 0,
+          })
+
+          if (productForm.photoFile) {
+            await uploadCatalogItemPhoto(editingItem.id, productForm.photoFile)
+
+            // El backend ordena las fotos por antigüedad y no reemplaza la
+            // anterior al subir una nueva. Borramos los assets viejos para
+            // que la foto recién subida sea la que se muestre.
+            const previousMedia = Array.isArray(editingItem.media)
+              ? editingItem.media
+              : []
+            for (const asset of previousMedia) {
+              if (!asset?.id) continue
+              try {
+                await deleteMediaAsset(asset.id)
+              } catch (mediaError) {
+                console.warn(
+                  '[CatalogPage] No se pudo borrar la foto anterior:',
+                  mediaError,
+                )
+              }
+            }
+          }
+        }
+
+        handleCloseModal()
+        showNotification('✅ Producto actualizado en tu catálogo')
+      } else {
+        // El catálogo nuevo es la fuente de verdad. Si el negocio venía del
+        // modelo legacy, `addCatalogItem` migra sus servicios antes de crear.
+        const created = await addCatalogItem({
+          name,
+          price,
+          details,
+          type: productForm.type,
+          isActive: true,
+        })
+
+        if (productForm.photoFile && created?.id) {
+          await uploadCatalogItemPhoto(created.id, productForm.photoFile)
+        }
+
+        handleCloseModal()
+        showNotification('✅ ¡Producto añadido a tu catálogo!')
       }
-
-      // El catálogo nuevo es la fuente de verdad. Si el negocio venía del
-      // modelo legacy, `addCatalogItem` migra sus servicios antes de crear.
-      const created = await addCatalogItem(payload)
-
-      if (newProduct.photoFile && created?.id) {
-        await uploadCatalogItemPhoto(created.id, newProduct.photoFile)
-      }
-
-      setNewProduct(EMPTY_PRODUCT)
-      handleCloseModal()
-      showNotification('✅ ¡Producto añadido a tu catálogo!')
     } catch (saveError) {
       showNotification(`⚠️ ${getFriendlyErrorMessage(saveError)}`)
     } finally {
@@ -425,7 +514,7 @@ export default function CatalogPage() {
           {isOwner && (
             <button
               type="button"
-              onClick={() => setShowAddModal(true)}
+              onClick={handleOpenCreate}
               className="py-2 px-4 rounded-[var(--catalog-control-radius)] text-xs sm:text-sm font-bold text-white shadow-md hover:shadow-lg hover:-translate-y-0.5 transition-all inline-flex items-center gap-1.5 cursor-pointer"
               style={{ backgroundColor: theme.accent }}
             >
@@ -521,6 +610,7 @@ export default function CatalogPage() {
                     whatsapp={whatsapp}
                     detailUrl={detailPath}
                     onOpen={detailPath ? () => navigate(detailPath) : undefined}
+                    onEdit={isOwner ? handleEditProduct : undefined}
                     onDelete={isOwner ? handleDeleteProduct : undefined}
                     theme={theme}
                   />
@@ -555,7 +645,7 @@ export default function CatalogPage() {
             {isOwner && (
               <button
                 type="button"
-                onClick={() => setShowAddModal(true)}
+                onClick={handleOpenCreate}
                 className="py-2.5 px-5 rounded-[var(--catalog-control-radius)] text-white text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all inline-flex items-center gap-2 cursor-pointer"
                 style={{ backgroundColor: theme.accent }}
               >
@@ -567,8 +657,8 @@ export default function CatalogPage() {
         )}
       </div>
 
-      {/* Modal para añadir producto */}
-      {isAddModalOpen && (
+      {/* Modal para añadir o editar producto */}
+      {isProductModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div
             className="rounded-[var(--catalog-card-radius)] shadow-2xl border max-w-[480px] w-full overflow-hidden animate-slide-up"
@@ -586,9 +676,18 @@ export default function CatalogPage() {
               }}
             >
               <div className="flex items-center gap-2">
-                <PackagePlus className="w-5 h-5" style={{ color: theme.accent }} />
+                {editingItem ? (
+                  <Pencil className="w-5 h-5" style={{ color: theme.accent }} />
+                ) : (
+                  <PackagePlus
+                    className="w-5 h-5"
+                    style={{ color: theme.accent }}
+                  />
+                )}
                 <h3 className="text-base font-bold">
-                  Añadir Producto o Servicio
+                  {editingItem
+                    ? 'Editar Producto o Servicio'
+                    : 'Añadir Producto o Servicio'}
                 </h3>
               </div>
               <button
@@ -609,9 +708,9 @@ export default function CatalogPage() {
                   type="text"
                   required
                   placeholder="Ej: Galletas Red Velvet Especiales (Caja x6)"
-                  value={newProduct.name}
+                  value={productForm.name}
                   onChange={(e) =>
-                    setNewProduct((prev) => ({ ...prev, name: e.target.value }))
+                    setProductForm((prev) => ({ ...prev, name: e.target.value }))
                   }
                   className="w-full py-2.5 px-3.5 rounded-[var(--catalog-control-radius)] border text-sm outline-none transition-all"
                   style={{
@@ -632,9 +731,9 @@ export default function CatalogPage() {
                   min="0"
                   required
                   placeholder="Ej: 15.00"
-                  value={newProduct.price}
+                  value={productForm.price}
                   onChange={(e) =>
-                    setNewProduct((prev) => ({ ...prev, price: e.target.value }))
+                    setProductForm((prev) => ({ ...prev, price: e.target.value }))
                   }
                   className="w-full py-2.5 px-3.5 rounded-[var(--catalog-control-radius)] border text-sm outline-none transition-all"
                   style={{
@@ -645,6 +744,47 @@ export default function CatalogPage() {
                 />
               </div>
 
+              {(!editingItem || !usesLegacyServices) && (
+                <div>
+                  <label className="block text-xs font-bold mb-1.5 opacity-85">
+                    Tipo
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {[
+                      { id: 'service', label: 'Servicio' },
+                      { id: 'product', label: 'Producto' },
+                    ].map((option) => {
+                      const active = productForm.type === option.id
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          onClick={() =>
+                            setProductForm((prev) => ({
+                              ...prev,
+                              type: option.id,
+                            }))
+                          }
+                          className="py-2 px-3 rounded-[var(--catalog-control-radius)] border text-xs font-semibold transition-all cursor-pointer"
+                          style={{
+                            backgroundColor: active
+                              ? theme.accent
+                              : `${theme.accent}0a`,
+                            borderColor: active
+                              ? theme.accent
+                              : theme.borderColor,
+                            color: active ? '#ffffff' : theme.textColor,
+                          }}
+                          aria-pressed={active}
+                        >
+                          {option.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
               <div>
                 <label className="block text-xs font-bold mb-1.5 opacity-85">
                   Descripción o Detalles
@@ -652,9 +792,9 @@ export default function CatalogPage() {
                 <textarea
                   rows={3}
                   placeholder="Describe los ingredientes, presentación o lo que incluye este producto..."
-                  value={newProduct.details}
+                  value={productForm.details}
                   onChange={(e) =>
-                    setNewProduct((prev) => ({ ...prev, details: e.target.value }))
+                    setProductForm((prev) => ({ ...prev, details: e.target.value }))
                   }
                   className="w-full py-2 px-3.5 rounded-[var(--catalog-control-radius)] border text-sm outline-none transition-all resize-none"
                   style={{
@@ -684,9 +824,9 @@ export default function CatalogPage() {
                       borderColor: theme.borderColor,
                     }}
                   >
-                    {newProduct.photo ? (
+                    {productForm.photo ? (
                       <img
-                        src={newProduct.photo}
+                        src={productForm.photo}
                         alt="Preview"
                         className="w-full h-full object-cover"
                       />
@@ -700,7 +840,7 @@ export default function CatalogPage() {
                       style={{ backgroundColor: theme.accent }}
                     >
                       <Upload className="w-3.5 h-3.5" />
-                      <span>{newProduct.photo ? 'Cambiar imagen' : 'Subir imagen'}</span>
+                      <span>{productForm.photo ? 'Cambiar imagen' : 'Subir imagen'}</span>
                       <input
                         type="file"
                         accept="image/*"
@@ -708,19 +848,14 @@ export default function CatalogPage() {
                         onChange={handlePhotoUpload}
                       />
                     </label>
-                    {newProduct.photo && (
+                    {((!editingItem && productForm.photo) ||
+                      (editingItem && productForm.photoFile)) && (
                       <button
                         type="button"
-                        onClick={() =>
-                          setNewProduct((prev) => ({
-                            ...prev,
-                            photo: '',
-                            photoFile: null,
-                          }))
-                        }
+                        onClick={handleDiscardPhotoChange}
                         className="ml-2 text-xs text-red-500 hover:underline cursor-pointer"
                       >
-                        Quitar
+                        {editingItem ? 'Descartar cambio' : 'Quitar'}
                       </button>
                     )}
                   </div>
@@ -739,7 +874,13 @@ export default function CatalogPage() {
                   ) : (
                     <Check className="w-4 h-4" />
                   )}
-                  <span>{saving ? 'Guardando...' : 'Guardar en el Catálogo'}</span>
+                  <span>
+                    {saving
+                      ? 'Guardando...'
+                      : editingItem
+                        ? 'Guardar cambios'
+                        : 'Guardar en el Catálogo'}
+                  </span>
                 </button>
                 <button
                   type="button"

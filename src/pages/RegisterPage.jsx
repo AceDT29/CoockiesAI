@@ -7,6 +7,10 @@ import CustomizationTour from '../components/CustomizationTour'
 import { useCustomizationTour } from '../hooks/useCustomizationTour'
 import { DEFAULT_THEME } from '../constants/themeTemplates'
 import {
+  formatWhatsappForDisplay,
+  normalizeVenezuelanWhatsapp,
+} from '../utils/whatsapp'
+import {
   Store,
   Mail,
   Lock,
@@ -60,6 +64,8 @@ export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const visibleError = error || authError
+  const normalizedWhatsapp = normalizeVenezuelanWhatsapp(formData.whatsapp)
+  const whatsappPreview = formatWhatsappForDisplay(formData.whatsapp)
 
   const handleFormChange = (event) => {
     // Los errores de validación de imagen se muestran al elegir archivo; no
@@ -120,6 +126,15 @@ export default function RegisterPage() {
     setFormData((prev) => ({ ...prev, photo: '' }))
   }
 
+  // Al salir del campo mostramos el número ya listo para WhatsApp, sin
+  // sorprender al usuario mientras escribe.
+  const handleWhatsappBlur = () => {
+    setFormData((prev) => ({
+      ...prev,
+      whatsapp: normalizeVenezuelanWhatsapp(prev.whatsapp),
+    }))
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
@@ -155,6 +170,15 @@ export default function RegisterPage() {
       return
     }
 
+    const whatsapp = normalizeVenezuelanWhatsapp(formData.whatsapp)
+    if (whatsapp.replace(/\D/g, '').length < 10) {
+      setError(
+        'El número de WhatsApp no parece válido. Ejemplo: 0412 678 1458.'
+      )
+      return
+    }
+
+    setFormData((prev) => ({ ...prev, whatsapp }))
     setIsSubmitting(true)
 
     const result = await registerBusiness({
@@ -162,7 +186,7 @@ export default function RegisterPage() {
       slug: formData.slug || formData.name,
       email: formData.email,
       password: formData.password,
-      whatsapp: formData.whatsapp,
+      whatsapp,
       category: formData.category,
       tagline: formData.tagline,
       logoFile,
@@ -303,20 +327,27 @@ export default function RegisterPage() {
                   <input
                     type="tel"
                     required
-                    placeholder="Ej: 584121234567"
+                    placeholder="Ej: 0412 678 1458"
                     value={formData.whatsapp}
                     onChange={(e) =>
                       setFormData((prev) => ({ ...prev, whatsapp: e.target.value }))
                     }
+                    onBlur={handleWhatsappBlur}
                     inputMode="tel"
                     autoComplete="tel"
+                    aria-describedby="whatsapp-help"
                     className="w-full py-2.5 pl-10 pr-3.5 border-[1.5px] border-border-custom rounded-xl bg-cream text-text-dark text-sm outline-none transition-all focus:border-primary focus:shadow-[0_0_0_3px_rgba(212,163,115,0.15)]"
                   />
                   <Phone className="w-4 h-4 text-text-light absolute left-3.5 top-3" />
                 </div>
-                <p className="text-[10px] text-text-light mt-0.5">
-                  Incluye código de país (sin signo +).
+                <p id="whatsapp-help" className="text-[10px] text-text-light mt-0.5">
+                  Escribe tu número como lo usas (0412…). Añadimos el 58 por ti.
                 </p>
+                {normalizedWhatsapp.replace(/\D/g, '').length >= 10 && (
+                  <p className="mt-1 text-[10px] font-semibold text-primary-dark">
+                    Se guardará como {whatsappPreview}
+                  </p>
+                )}
               </div>
             </div>
 

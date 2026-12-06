@@ -29,6 +29,58 @@ export function normalizeWhatsappNumber(value) {
   return String(value || '').replace(/\D/g, '')
 }
 
+const VENEZUELA_DIAL_CODE = '58'
+
+/**
+ * Deja un número venezolano listo para WhatsApp.
+ *
+ * Acepta las formas habituales (`0412...`, `412...`, `+58 412...`,
+ * `0058 412...`) y devuelve siempre `58` + el número nacional sin el `0`
+ * inicial. Los números que ya traen otro código de país se dejan intactos.
+ */
+export function normalizeVenezuelanWhatsapp(value) {
+  let digits = normalizeWhatsappNumber(value)
+  if (!digits) return ''
+
+  // Prefijo internacional escrito como 00 (0058...).
+  if (digits.startsWith('00')) digits = digits.slice(2)
+
+  if (digits.startsWith(VENEZUELA_DIAL_CODE)) {
+    const national = digits
+      .slice(VENEZUELA_DIAL_CODE.length)
+      .replace(/^0+/, '')
+    return national ? `${VENEZUELA_DIAL_CODE}${national}` : VENEZUELA_DIAL_CODE
+  }
+
+  // Formato local venezolano: 0412, 0424, 0414, 0212...
+  if (digits.startsWith('0')) {
+    return `${VENEZUELA_DIAL_CODE}${digits.replace(/^0+/, '')}`
+  }
+
+  // Número local sin el 0 inicial: 4126781458.
+  if (digits.length === 10) {
+    return `${VENEZUELA_DIAL_CODE}${digits}`
+  }
+
+  return digits
+}
+
+/**
+ * Presenta un número normalizado en formato legible para el usuario.
+ * `584126781458` → `+58 412 678 1458`.
+ */
+export function formatWhatsappForDisplay(value) {
+  const normalized = normalizeVenezuelanWhatsapp(value)
+  if (!normalized) return ''
+
+  if (normalized.startsWith(VENEZUELA_DIAL_CODE) && normalized.length === 12) {
+    const national = normalized.slice(2)
+    return `+58 ${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6)}`
+  }
+
+  return `+${normalized}`
+}
+
 /**
  * URL base que deben usar los enlaces compartidos.
  *
@@ -121,7 +173,7 @@ export function buildItemWhatsappMessage(item, itemUrl) {
 }
 
 export function buildItemWhatsappUrl({ whatsapp, item, itemUrl }) {
-  const number = normalizeWhatsappNumber(whatsapp)
+  const number = normalizeVenezuelanWhatsapp(whatsapp)
   if (!number) return ''
 
   return `https://wa.me/${number}?text=${encodeURIComponent(

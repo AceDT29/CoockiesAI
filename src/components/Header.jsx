@@ -44,6 +44,9 @@ export default function Header() {
 
   const activeTheme = normalizeTheme(activeBusiness)
   const navbarGradient = activeTheme.navbar
+  // El título muestra el negocio del usuario, así que su fuente debe salir de
+  // ese negocio (o del visitado/demo cuando aún no hay sesión).
+  const titleFont = normalizeTheme(business || activeBusiness).fontHeading
 
   const homePath = business?.slug
     ? isPendingApproval
@@ -68,7 +71,7 @@ export default function Header() {
       <div className="min-w-0 px-1 md:px-2">
         <div
           className="truncate text-base min-[360px]:text-lg sm:text-[26px] text-white drop-shadow-[2px_2px_4px_rgba(0,0,0,0.2)] flex items-center gap-1"
-          style={{ fontFamily: activeTheme.fontHeading }}
+          style={{ fontFamily: titleFont }}
         >
           <NavLink to={homePath} className="min-w-0 truncate">
             {business?.name || user?.displayName || 'CocoteroAI'}

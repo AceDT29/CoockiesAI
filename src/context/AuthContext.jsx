@@ -10,6 +10,7 @@ import {
 import { THEME_TEMPLATES, normalizeTheme } from '../constants/themeTemplates'
 import { BUSINESS_STATUS_LABELS } from '../constants/authStatus'
 import { getAuthErrorMessage } from '../utils/authErrors'
+import { normalizeVenezuelanWhatsapp } from '../utils/whatsapp'
 import { authService } from '../services/authService'
 import { businessService } from '../services/businessService'
 import { publicService } from '../services/publicService'
@@ -18,6 +19,7 @@ import {
   SESSION_EXPIRED_EVENT,
   tokenStore,
 } from '../services/tokenStore'
+import demoLogo from '../assets/logo-circle.png'
 
 const AuthContext = createContext()
 
@@ -28,7 +30,7 @@ const DEMO_BUSINESS = {
   whatsapp: '584121234567',
   category: 'Diseño & Multimedia',
   tagline: 'Diseño gráfico, branding y creación de contenido digital',
-  photo: '',
+  photo: demoLogo,
   theme: THEME_TEMPLATES[0],
   gradient: THEME_TEMPLATES[0].navbar,
   gradientPreset: THEME_TEMPLATES[0].id,
@@ -263,6 +265,11 @@ export function AuthProvider({ children }) {
               profilePayload[key] = value
             }
           }
+          if (profilePayload.whatsapp) {
+            profilePayload.whatsapp = normalizeVenezuelanWhatsapp(
+              profilePayload.whatsapp
+            )
+          }
           if (formData.theme) profilePayload.theme = formData.theme
 
           fullBusiness = session.user.businessId
@@ -371,6 +378,13 @@ export function AuthProvider({ children }) {
         !photo.startsWith('data:')
       ) {
         rest.photo = photo
+      }
+
+      // Aunque el panel de administración permita editar el número, se
+      // guarda siempre en formato internacional para que los enlaces de
+      // WhatsApp funcionen.
+      if (typeof rest.whatsapp === 'string' && rest.whatsapp.trim()) {
+        rest.whatsapp = normalizeVenezuelanWhatsapp(rest.whatsapp)
       }
 
       let updated = null
@@ -623,9 +637,24 @@ export function AuthProvider({ children }) {
       prev
         ? {
             ...prev,
-            catalogItems: (prev.catalogItems || []).map((item) =>
-              String(item.id) === String(itemId) ? updatedItem : item
-            ),
+            catalogItems: (prev.catalogItems || []).map((item) => {
+              if (String(item.id) !== String(itemId)) return item
+
+              // El PATCH devuelve solo los campos editables del ítem. La foto
+              // y su galería se gestionan por el endpoint de media, así que
+              // conservamos las que ya tenía para no perderlas al editar.
+              const nextMedia =
+                Array.isArray(updatedItem.media) && updatedItem.media.length > 0
+                  ? updatedItem.media
+                  : item.media
+
+              return {
+                ...item,
+                ...updatedItem,
+                media: nextMedia,
+                photo: updatedItem.photo || item.photo,
+              }
+            }),
           }
         : prev
     )

@@ -8,7 +8,12 @@ import CustomizationTour from '../components/CustomizationTour'
 import { useCustomizationTour } from '../hooks/useCustomizationTour'
 import { normalizeTheme, DEFAULT_THEME } from '../constants/themeTemplates'
 import { SocialIcon } from '../constants/socialIcons'
-import { getCatalogItemPath, isLocalUrl, toAbsoluteUrl } from '../utils/whatsapp'
+import {
+  getCatalogItemPath,
+  isLocalUrl,
+  normalizeVenezuelanWhatsapp,
+  toAbsoluteUrl,
+} from '../utils/whatsapp'
 import {
   Check,
   Clock3,
@@ -709,7 +714,13 @@ export default function AdminPage() {
                       whatsapp: e.target.value,
                     }))
                   }
-                  placeholder="584121234567"
+                  onBlur={() =>
+                    setOnboarding((prev) => ({
+                      ...prev,
+                      whatsapp: normalizeVenezuelanWhatsapp(prev.whatsapp),
+                    }))
+                  }
+                  placeholder="0412 678 1458"
                 />
               </div>
               <div>
@@ -925,7 +936,7 @@ export default function AdminPage() {
 
           <div className={fieldClass}>
             <label className={labelClass}>
-              WhatsApp para pedidos (código de país, sin +)
+              WhatsApp para pedidos
             </label>
             <input
               className={inputClass}
@@ -933,7 +944,13 @@ export default function AdminPage() {
               onChange={(e) =>
                 setBusinessData((prev) => ({ ...prev, whatsapp: e.target.value }))
               }
-              placeholder="584121234567"
+              onBlur={() =>
+                setBusinessData((prev) => ({
+                  ...prev,
+                  whatsapp: normalizeVenezuelanWhatsapp(prev.whatsapp),
+                }))
+              }
+              placeholder="0412 678 1458"
             />
           </div>
         </div>

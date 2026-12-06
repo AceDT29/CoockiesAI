@@ -54,7 +54,7 @@ function StatusShell({ theme, badge, icon, title, children }) {
           style={{ background: theme.navbar }}
         >
           <div
-            className="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center shadow-lg"
+            className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg"
             style={{ backgroundColor: theme.cardBg, color: theme.accentDark }}
           >
             {icon}
@@ -70,7 +70,7 @@ function StatusShell({ theme, badge, icon, title, children }) {
           </span>
         </div>
 
-        <div className="-mt-5 px-6 sm:px-8 pb-8">
+        <div className="mt-5 px-6 sm:px-8  pb-8">
           <h1
             className="text-2xl sm:text-3xl font-bold leading-tight text-center"
             style={{ fontFamily: theme.fontHeading, color: theme.textColor }}

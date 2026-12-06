@@ -3,6 +3,7 @@ import {
   Eye,
   Image as ImageIcon,
   MessageCircle,
+  Pencil,
   Trash2,
 } from 'lucide-react'
 import { buildItemWhatsappUrl } from '../utils/whatsapp'
@@ -66,28 +67,58 @@ function MediaFrame({ item, onOpen, className, children }) {
   return <div className={className}>{children}</div>
 }
 
-function DeleteControl({ item, onDelete, className = '' }) {
-  if (!onDelete) return null
+function OwnerControls({
+  item,
+  onEdit,
+  onDelete,
+  className = '',
+  compact = false,
+  stacked = false,
+}) {
+  if (!onEdit && !onDelete) return null
+
+  const sizeClass = compact ? 'h-7 w-7' : 'h-8 w-8'
 
   return (
-    <button
-      type="button"
-      onClick={(event) => {
-        event.stopPropagation()
-        if (
-          window.confirm(
-            `¿Seguro que deseas eliminar "${item.name}" del catálogo?`,
-          )
-        ) {
-          onDelete(item.id)
-        }
-      }}
-      className={`absolute z-30 inline-flex h-8 w-8 items-center justify-center rounded-[var(--catalog-control-radius)] border border-red-200 bg-white/95 text-red-600 shadow-md transition-all duration-200 hover:bg-red-50 ${className}`}
-      title="Eliminar producto"
-      aria-label={`Eliminar ${item.name}`}
+    <div
+      className={`absolute z-30 flex ${stacked ? 'flex-col' : 'items-center'} gap-1.5 ${className}`}
     >
-      <Trash2 className="h-4 w-4" />
-    </button>
+      {onEdit && (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            onEdit(item)
+          }}
+          className={`inline-flex ${sizeClass} items-center justify-center rounded-[var(--catalog-control-radius)] border border-slate-200 bg-white/95 text-slate-700 shadow-md transition-all duration-200 hover:bg-slate-50`}
+          title="Editar producto"
+          aria-label={`Editar ${item.name}`}
+        >
+          <Pencil className="h-4 w-4" />
+        </button>
+      )}
+
+      {onDelete && (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation()
+            if (
+              window.confirm(
+                `¿Seguro que deseas eliminar "${item.name}" del catálogo?`,
+              )
+            ) {
+              onDelete(item.id)
+            }
+          }}
+          className={`inline-flex ${sizeClass} items-center justify-center rounded-[var(--catalog-control-radius)] border border-red-200 bg-white/95 text-red-600 shadow-md transition-all duration-200 hover:bg-red-50`}
+          title="Eliminar producto"
+          aria-label={`Eliminar ${item.name}`}
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -129,7 +160,15 @@ function WhatsappButton({ item, whatsappUrl, compact = false }) {
 /* ------------------------------------------------------------------ */
 /* 1. Galería abstracta: piezas de museo, esquinas cortadas y marcos    */
 /* ------------------------------------------------------------------ */
-function GalleryCard({ item, index, theme, whatsappUrl, onOpen, onDelete }) {
+function GalleryCard({
+  item,
+  index,
+  theme,
+  whatsappUrl,
+  onOpen,
+  onEdit,
+  onDelete,
+}) {
   const pattern = index % 8
   const spanClass = [
     'row-span-2',
@@ -208,8 +247,9 @@ function GalleryCard({ item, index, theme, whatsappUrl, onOpen, onDelete }) {
           </span>
         </MediaFrame>
 
-        <DeleteControl
+        <OwnerControls
           item={item}
+          onEdit={onEdit}
           onDelete={onDelete}
           className="right-3 top-3"
         />
@@ -236,7 +276,15 @@ function GalleryCard({ item, index, theme, whatsappUrl, onOpen, onDelete }) {
 /* ------------------------------------------------------------------ */
 /* 2. Lista editorial: filas amplias con imagen siempre visible        */
 /* ------------------------------------------------------------------ */
-function ListCard({ item, index, theme, whatsappUrl, onOpen, onDelete }) {
+function ListCard({
+  item,
+  index,
+  theme,
+  whatsappUrl,
+  onOpen,
+  onEdit,
+  onDelete,
+}) {
   const reversed = index % 2 === 1
 
   return (
@@ -268,8 +316,9 @@ function ListCard({ item, index, theme, whatsappUrl, onOpen, onDelete }) {
           </span>
         </MediaFrame>
 
-        <DeleteControl
+        <OwnerControls
           item={item}
+          onEdit={onEdit}
           onDelete={onDelete}
           className="right-3 top-3"
         />
@@ -342,7 +391,15 @@ function ListCard({ item, index, theme, whatsappUrl, onOpen, onDelete }) {
 /* ------------------------------------------------------------------ */
 /* 3. Mosaico compacto: cuadros pequeños para abarcar más productos    */
 /* ------------------------------------------------------------------ */
-function MosaicCard({ item, index, theme, whatsappUrl, onOpen, onDelete }) {
+function MosaicCard({
+  item,
+  index,
+  theme,
+  whatsappUrl,
+  onOpen,
+  onEdit,
+  onDelete,
+}) {
   return (
     <article
       className="catalog-mosaic-card group relative flex h-full flex-col overflow-hidden rounded-[var(--catalog-card-radius)] border shadow-[0_4px_16px_rgba(0,0,0,0.08)]"
@@ -388,10 +445,13 @@ function MosaicCard({ item, index, theme, whatsappUrl, onOpen, onDelete }) {
           </span>
         </MediaFrame>
 
-        <DeleteControl
+        <OwnerControls
           item={item}
+          onEdit={onEdit}
           onDelete={onDelete}
-          className="right-2 top-2 h-7 w-7"
+          className="right-2 top-2"
+          compact
+          stacked
         />
       </div>
 
@@ -426,6 +486,7 @@ export default function CatalogItemCard({
   whatsapp,
   detailUrl,
   onOpen,
+  onEdit,
   onDelete,
 }) {
   const whatsappUrl = buildItemWhatsappUrl({
@@ -440,6 +501,7 @@ export default function CatalogItemCard({
     theme,
     whatsappUrl,
     onOpen,
+    onEdit,
     onDelete,
   }
 
