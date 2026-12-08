@@ -17,7 +17,7 @@ export default function WelcomePage() {
   useEffect(() => {
     if (initializing || !user) return
 
-    if (accountStatus === 'active' || accountStatus === 'trial') {
+    if (accountStatus === 'active') {
       navigate(business?.slug ? `/${business.slug}` : '/admin', {
         replace: true,
       })

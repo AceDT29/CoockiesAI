@@ -7,7 +7,7 @@
 export function getAuthLandingPath(user, business, status) {
   const slug = business?.slug || user?.slug
 
-  if (status === 'active' || status === 'trial') {
+  if (status === 'active') {
     return slug ? `/${slug}` : '/admin'
   }
 

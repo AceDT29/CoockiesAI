@@ -27,10 +27,10 @@ export const adminService = {
     return payload?.office || null
   },
 
-  async updateStatus(officeId, { status, extendDays } = {}) {
+  async updateStatus(officeId, { status, reason } = {}) {
     const body = {}
     if (status) body.status = status
-    if (typeof extendDays === 'number') body.extendDays = extendDays
+    if (reason) body.reason = reason
 
     const payload = await http.patch(
       `/api/admin/offices/${encodeURIComponent(officeId)}/status`,
@@ -39,10 +39,17 @@ export const adminService = {
     return payload?.office || null
   },
 
-  async approveOffice(officeId, { status = 'trial' } = {}) {
+  async updateTier(officeId, tier) {
     const payload = await http.patch(
-      `/api/admin/offices/${encodeURIComponent(officeId)}/approve`,
-      { status: status === 'active' ? 'active' : 'trial' }
+      `/api/admin/offices/${encodeURIComponent(officeId)}/tier`,
+      { tier }
+    )
+    return payload?.office || null
+  },
+
+  async approveOffice(officeId) {
+    const payload = await http.patch(
+      `/api/admin/offices/${encodeURIComponent(officeId)}/approve`
     )
     return payload?.office || null
   },

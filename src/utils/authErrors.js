@@ -29,8 +29,16 @@ const AUTH_ERROR_MESSAGES = {
   USER_NOT_FOUND: 'No encontramos una cuenta con este correo.',
   USER_ALREADY_HAS_BUSINESS: 'Esta cuenta ya tiene un negocio registrado.',
   BUSINESS_NOT_FOUND: 'No encontramos el negocio asociado a tu cuenta.',
-  BUSINESS_SUSPENDED_OR_EXPIRED: 'Tu negocio está suspendido o vencido. Contacta al administrador.',
+  BUSINESS_SUSPENDED: 'Tu negocio está suspendido. Contacta al administrador para reactivarlo.',
+  BUSINESS_SUSPENDED_OR_EXPIRED: 'Tu negocio está suspendido o su período venció. Contacta al administrador.',
+  ADMIN_ACCOUNT_SUSPENDED: 'Tu cuenta administrativa está suspendida.',
+  CANNOT_SUSPEND_SUPERADMIN: 'El Super Administrador principal no puede ser suspendido.',
   FORBIDDEN_ADMIN_ACCESS_REQUIRED: 'No tienes permisos de administrador para esta acción.',
+
+  // Planes y límites
+  CATALOG_ITEM_LIMIT_REACHED: 'Alcanzaste el límite de productos de tu plan. Contacta al administrador para ampliarlo.',
+  INVALID_TIER: 'El plan seleccionado no es válido.',
+  INVALID_STATUS: 'El estado seleccionado no es válido.',
 
   // Validación del negocio
   SLUG_ALREADY_TAKEN: 'Ese enlace ya está en uso. Elige otro diferente.',

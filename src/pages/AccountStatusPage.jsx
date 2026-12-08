@@ -5,7 +5,6 @@ import { DEFAULT_THEME, normalizeTheme } from '../constants/themeTemplates'
 import {
   AlertTriangle,
   ArrowRight,
-  CalendarClock,
   Check,
   CheckCircle2,
   Clock3,
@@ -90,6 +89,8 @@ export default function AccountStatusPage() {
     user,
     business,
     accountStatus,
+    tier,
+    tierExpiresAt,
     initializing,
     refreshSession,
     logout,
@@ -102,7 +103,15 @@ export default function AccountStatusPage() {
   const displayName =
     business?.name || user?.displayName || user?.email || 'Tu negocio'
   const publicSlug = business?.slug || user?.slug || ''
-  const isActive = accountStatus === 'active' || accountStatus === 'trial'
+  const isActive = accountStatus === 'active'
+  const isEnterprise = tier === 'enterprise'
+  const tierExpiryLabel = tierExpiresAt
+    ? new Date(tierExpiresAt).toLocaleDateString('es-VE', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : null
 
   if (initializing) {
     return (
@@ -124,7 +133,7 @@ export default function AccountStatusPage() {
       const result = await refreshSession()
       const nextStatus = result?.user?.status || result?.business?.status
 
-      if (nextStatus === 'active' || nextStatus === 'trial') {
+      if (nextStatus === 'active') {
         navigate(`/${result.business?.slug || result.user?.slug || ''}`)
         return
       }
@@ -189,17 +198,32 @@ export default function AccountStatusPage() {
     return (
       <StatusShell
         theme={theme}
-        badge="Cuenta suspendida"
+        badge={isEnterprise ? 'Enterprise vencido' : 'Cuenta suspendida'}
         icon={<AlertTriangle className="w-8 h-8" />}
-        title="Tu cuenta está suspendida"
+        title={
+          isEnterprise
+            ? 'Tu período Enterprise terminó'
+            : 'Tu cuenta está suspendida'
+        }
       >
         <p
           className="text-sm text-center mt-3 leading-relaxed"
           style={{ color: theme.textLight }}
         >
-          El acceso público a <strong>{displayName}</strong> está pausado. Si
-          crees que se trata de un error, contacta al equipo de CocoteroAI para
-          revisar tu caso.
+          {isEnterprise ? (
+            <>
+              El período de 30 días de <strong>{displayName}</strong> terminó
+              {tierExpiryLabel ? ` el ${tierExpiryLabel}` : ''}. Tus datos y tu
+              catálogo siguen guardados: al renovar tu plan Enterprise volverán
+              a publicarse automáticamente.
+            </>
+          ) : (
+            <>
+              El acceso público a <strong>{displayName}</strong> está pausado.
+              Si crees que se trata de un error, contacta al equipo de
+              CocoteroAI para revisar tu caso.
+            </>
+          )}
         </p>
 
         <div
@@ -211,61 +235,12 @@ export default function AccountStatusPage() {
           }}
         >
           <p className="font-semibold" style={{ color: theme.textColor }}>
-            ¿Qué puedes hacer?
+            {isEnterprise ? 'Para reactivar tu cuenta' : '¿Qué puedes hacer?'}
           </p>
           <p className="mt-1">
-            Escríbenos indicando el correo de tu cuenta y el nombre de tu
-            negocio. Un administrador revisará la suspensión.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="w-full mt-6 py-3 px-5 rounded-2xl text-sm font-semibold border flex items-center justify-center gap-2 transition-all cursor-pointer"
-          style={{
-            borderColor: theme.borderColor,
-            color: theme.textColor,
-          }}
-        >
-          <LogOut className="w-4 h-4" />
-          <span>Cerrar sesión</span>
-        </button>
-      </StatusShell>
-    )
-  }
-
-  if (accountStatus === 'expired') {
-    return (
-      <StatusShell
-        theme={theme}
-        badge="Período vencido"
-        icon={<CalendarClock className="w-8 h-8" />}
-        title="Tu período de prueba terminó"
-      >
-        <p
-          className="text-sm text-center mt-3 leading-relaxed"
-          style={{ color: theme.textLight }}
-        >
-          El perfil de <strong>{displayName}</strong> ya no está visible al
-          público. Tus datos y tu catálogo siguen guardados: al reactivar la
-          cuenta volverán a publicarse.
-        </p>
-
-        <div
-          className="mt-5 p-4 rounded-2xl border text-xs leading-relaxed"
-          style={{
-            backgroundColor: `${theme.accent}0d`,
-            borderColor: theme.borderColor,
-            color: theme.textLight,
-          }}
-        >
-          <p className="font-semibold" style={{ color: theme.textColor }}>
-            Para reactivar tu cuenta
-          </p>
-          <p className="mt-1">
-            Contacta al administrador de CocoteroAI y solicita la renovación o
-            extensión de tu período.
+            {isEnterprise
+              ? 'Renueva tu plan Enterprise desde el panel o contacta al equipo de CocoteroAI para completar el pago y reactivar el acceso.'
+              : 'Escríbenos indicando el correo de tu cuenta y el nombre de tu negocio. Un administrador revisará la suspensión.'}
           </p>
         </div>
 

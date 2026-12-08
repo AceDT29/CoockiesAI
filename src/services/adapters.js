@@ -35,6 +35,10 @@ export function mapSessionUser(source = {}) {
     role: user.role ?? source.role ?? 'operator',
     isAdmin: Boolean(user.isAdmin ?? source.isAdmin),
     status: user.status ?? source.status ?? null,
+    tier: user.tier ?? source.tier ?? null,
+    tierExpiresAt: user.tierExpiresAt ?? source.tierExpiresAt ?? null,
+    tierDaysRemaining: user.tierDaysRemaining ?? source.tierDaysRemaining ?? null,
+    catalogLimit: user.catalogLimit ?? source.catalogLimit ?? null,
     needsOnboarding:
       user.needsOnboarding ?? source.needsOnboarding ?? !businessId,
   }

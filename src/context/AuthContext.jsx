@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react'
 import { THEME_TEMPLATES, normalizeTheme } from '../constants/themeTemplates'
-import { BUSINESS_STATUS_LABELS } from '../constants/authStatus'
+import { BUSINESS_STATUS_LABELS, TIER_LABELS } from '../constants/authStatus'
 import { getAuthErrorMessage } from '../utils/authErrors'
 import { normalizeVenezuelanWhatsapp } from '../utils/whatsapp'
 import { authService } from '../services/authService'
@@ -771,9 +771,15 @@ export function AuthProvider({ children }) {
   }, [business, user])
 
   const accountStatus = user?.status || business?.status || null
+  const tier = user?.tier || business?.tier || null
+  const tierExpiresAt = user?.tierExpiresAt || business?.tierExpiresAt || null
+  const tierDaysRemaining =
+    user?.tierDaysRemaining ?? business?.tierDaysRemaining ?? null
+  const catalogLimit =
+    user?.catalogLimit ?? business?.catalogLimit ?? null
   const isAuthenticated = Boolean(user)
   const isPendingApproval = accountStatus === 'pending_approval'
-  const isBlocked = accountStatus === 'suspended' || accountStatus === 'expired'
+  const isBlocked = accountStatus === 'suspended'
   const needsOnboarding = Boolean(user && !business)
 
   const value = {
@@ -783,6 +789,12 @@ export function AuthProvider({ children }) {
     currentUser,
     accountStatus,
     statusLabel: accountStatus ? BUSINESS_STATUS_LABELS[accountStatus] : null,
+    tier,
+    tierLabel: tier ? TIER_LABELS[tier] || tier : null,
+    tierExpiresAt,
+    tierDaysRemaining,
+    catalogLimit,
+    isEnterprise: tier === 'enterprise',
     isAuthenticated,
     isPendingApproval,
     isBlocked,
