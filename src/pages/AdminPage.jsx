@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { BUSINESS_STATUS_LABELS } from '../constants/authStatus'
@@ -23,6 +23,7 @@ import {
   LogOut,
   Palette,
   Plus,
+  QrCode,
   RefreshCw,
   Save,
   ShoppingBag,
@@ -32,6 +33,9 @@ import {
   Upload,
   X,
 } from 'lucide-react'
+
+// El generador de QR (y la librería `qrcode`) se carga bajo demanda.
+const CatalogQrModal = lazy(() => import('../components/CatalogQrModal'))
 
 const SOCIAL_OPTIONS = [
   { value: 'instagram', label: 'Instagram' },
@@ -188,6 +192,7 @@ export default function AdminPage() {
   const [savingSocials, setSavingSocials] = useState(false)
   const [savingCatalog, setSavingCatalog] = useState(false)
   const [migratingCatalog, setMigratingCatalog] = useState(false)
+  const [showQrModal, setShowQrModal] = useState(false)
 
   // Estado de comprobación del slug contra el backend.
   const [slugCheck, setSlugCheck] = useState({
@@ -825,6 +830,15 @@ export default function AdminPage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowQrModal(true)}
+            className="py-2 px-3 rounded-xl text-xs font-semibold bg-primary/10 text-primary-dark border border-primary/20 hover:bg-primary/20 flex items-center gap-1.5 transition-all cursor-pointer"
+            title="Generar código QR del catálogo"
+          >
+            <QrCode className="w-3.5 h-3.5" />
+            <span>QR</span>
+          </button>
           <Link
             to={isPending ? '/pendiente' : publicUrl}
             className="py-2 px-3 rounded-xl text-xs font-semibold bg-cream text-text-dark border border-border-custom hover:bg-cream/70 flex items-center gap-1.5 transition-all"
@@ -1287,6 +1301,16 @@ export default function AdminPage() {
           </button>
         </div>
       </div>
+
+      {showQrModal && (
+        <Suspense fallback={null}>
+          <CatalogQrModal
+            onClose={() => setShowQrModal(false)}
+            business={business || businessData}
+            accountStatus={accountStatus}
+          />
+        </Suspense>
+      )}
 
       {/* Toast de confirmación flotante */}
       {toast && (

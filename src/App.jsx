@@ -9,6 +9,7 @@ import AdminPage from './pages/AdminPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import AccountStatusPage from './pages/AccountStatusPage'
+import QrRedirectPage from './pages/QrRedirectPage'
 
 function App() {
   return (
@@ -38,6 +39,7 @@ function App() {
           />
           <Route path="/pendiente" element={<AccountStatusPage />} />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/q/:code" element={<QrRedirectPage />} />
           {/* Rutas dinámicas para cada negocio registrado */}
           <Route path="/:tenantSlug" element={<HomePage />} />
           <Route path="/:tenantSlug/catalogo" element={<CatalogPage />} />

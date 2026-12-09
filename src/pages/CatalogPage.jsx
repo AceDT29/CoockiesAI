@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
@@ -29,12 +29,16 @@ import {
   PackagePlus,
   Pencil,
   Plus,
+  QrCode,
   RefreshCw,
   Share2,
   ShoppingBag,
   Upload,
   X,
 } from 'lucide-react'
+
+// El generador de QR (y la librería `qrcode`) se carga bajo demanda.
+const CatalogQrModal = lazy(() => import('../components/CatalogQrModal'))
 
 const EMPTY_PRODUCT = {
   name: '',
@@ -58,6 +62,7 @@ export default function CatalogPage() {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const {
+    accountStatus,
     removeService,
     updateService,
     addCatalogItem,
@@ -121,6 +126,7 @@ export default function CatalogPage() {
   const [toast, setToast] = useState('')
   const [saving, setSaving] = useState(false)
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT)
+  const [showQrModal, setShowQrModal] = useState(false)
 
   // `?add=true` abre el modal sin necesidad de un efecto de sincronización.
   const shouldAutoOpenAdd = searchParams.get('add') === 'true' && isOwner
@@ -508,6 +514,26 @@ export default function CatalogPage() {
               />
               <span>Compartir</span>
             </button>
+
+            {isOwner && (
+              <button
+                type="button"
+                onClick={() => setShowQrModal(true)}
+                className="inline-flex items-center gap-1.5 text-sm font-semibold border px-4 py-2 rounded-[var(--catalog-control-radius)] transition-all duration-300 hover:opacity-90 shadow-xs cursor-pointer"
+                style={{
+                  backgroundColor: theme.cardBg,
+                  borderColor: theme.borderColor,
+                  color: theme.textColor,
+                }}
+                title="Generar código QR del catálogo"
+              >
+                <QrCode
+                  className="w-4 h-4"
+                  style={{ color: theme.accent }}
+                />
+                <span>QR</span>
+              </button>
+            )}
           </div>
 
           {/* Botón para añadir producto si es dueño */}
@@ -898,6 +924,16 @@ export default function CatalogPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {showQrModal && (
+        <Suspense fallback={null}>
+          <CatalogQrModal
+            onClose={() => setShowQrModal(false)}
+            business={targetBusiness}
+            accountStatus={accountStatus}
+          />
+        </Suspense>
       )}
 
       {/* Toast de confirmación flotante */}
